@@ -16,6 +16,7 @@ import {
   inferCategoryFromText,
   extractPriceFromText,
   fetchLinkMetadata,
+  parseCaptionDetails,
   geocodeLocation
 } from './parser.js';
 import { initOrRefreshMap, focusMapItem, renderDetailMiniMap } from './map.js';
@@ -393,9 +394,59 @@ function openItemModal(prefill = {}) {
   updateConditionalFieldsets();
   $('item-modal-backdrop').classList.remove('hidden');
 
-  if (prefill.url && !prefill.id && !prefill.title) {
+  if (prefill.notes && !prefill.id) {
+    applySmartCaptionSplit(prefill.notes, { forceCategory: true });
+  }
+
+  if (prefill.url && !prefill.id && (!prefill.title || prefill.title === 'Instagram Reel')) {
     runAutoFill();
   }
+}
+
+function applySmartCaptionSplit(rawCaption, { forceCategory = false } = {}) {
+  if (!rawCaption || !rawCaption.trim()) return false;
+  const parsed = parseCaptionDetails(rawCaption);
+
+  const guessedCat = inferCategoryFromText(rawCaption);
+  if (guessedCat && (forceCategory || !$('field-id').value)) {
+    $('field-category').value = guessedCat;
+    updateConditionalFieldsets();
+  }
+
+  const guessedPrice = extractPriceFromText(rawCaption);
+  if (guessedPrice && !$('field-price').value) {
+    $('field-price').value = guessedPrice;
+  }
+
+  if (parsed.suggestedTitle && (!$('field-title').value || $('field-title').value === 'Instagram Reel')) {
+    $('field-title').value = parsed.suggestedTitle;
+  }
+
+  const cat = getCategoryById($('field-category').value);
+  let extractedCount = 0;
+
+  if (parsed.ingredients.length && !$('field-ingredients').value.trim()) {
+    $('field-ingredients').value = parsed.ingredients.join('\n');
+    extractedCount += parsed.ingredients.length;
+  }
+  if (parsed.steps.length && !$('field-steps').value.trim()) {
+    $('field-steps').value = parsed.steps.join('\n');
+    extractedCount += parsed.steps.length;
+  }
+  if (parsed.materials.length && !$('field-materials').value.trim()) {
+    $('field-materials').value = parsed.materials.join('\n');
+    extractedCount += parsed.materials.length;
+  }
+
+  // Keep clean description; if non-recipe project had numbered steps, keep them formatted in description
+  if (cat.mode !== 'recipe' && parsed.steps.length) {
+    const formattedSteps = parsed.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n');
+    $('field-notes').value = [parsed.description, `Steps:\n${formattedSteps}`].filter(Boolean).join('\n\n');
+  } else {
+    $('field-notes').value = parsed.description || rawCaption.replace(/https?:\/\/[^\s<>"']+/gi, '').trim();
+  }
+
+  return extractedCount > 0;
 }
 
 function closeItemModal() {
@@ -437,27 +488,20 @@ async function runAutoFill() {
   $('meta-status').textContent = 'Fetching link details...';
 
   const meta = await fetchLinkMetadata(cleanUrl);
-  if (meta.title && !$('field-title').value) $('field-title').value = meta.title;
-  if (meta.notes && !$('field-notes').value) $('field-notes').value = meta.notes;
   if (meta.thumbnail) $('field-thumbnail').value = meta.thumbnail;
   if (meta.author) $('field-author').value = meta.author;
 
-  const combinedText = `${$('field-title').value} ${$('field-notes').value}`;
-  const guessedCat = inferCategoryFromText(combinedText);
-  if (guessedCat) {
-    $('field-category').value = guessedCat;
-    updateConditionalFieldsets();
-  }
-
-  const guessedPrice = extractPriceFromText(combinedText);
-  if (guessedPrice && !$('field-price').value) {
-    $('field-price').value = guessedPrice;
+  const captionSource = meta.notes || $('field-notes').value || meta.title;
+  if (captionSource) {
+    applySmartCaptionSplit(captionSource, { forceCategory: true });
+  } else if (meta.title && !$('field-title').value) {
+    $('field-title').value = meta.title;
   }
 
   updatePreviewStrip();
   $('meta-status').textContent = meta.thumbnail
-    ? 'Fetched TikTok preview & auto-detected category!'
-    : 'Link parsed! Add or adjust details below.';
+    ? 'Fetched TikTok caption, separated instructions & detected category!'
+    : 'Link parsed! Paste any caption below to auto-separate instructions.';
 }
 
 // Detail Modal
@@ -696,6 +740,19 @@ function initEvents() {
   $('btn-cancel-item').addEventListener('click', closeItemModal);
   $('field-category').addEventListener('change', updateConditionalFieldsets);
   $('btn-fetch-meta').addEventListener('click', runAutoFill);
+  $('btn-split-caption').addEventListener('click', () => {
+    const raw = $('field-notes').value;
+    const found = applySmartCaptionSplit(raw, { forceCategory: false });
+    showToast(found ? 'Separated instructions & ingredients from caption!' : 'Caption cleaned as description.');
+  });
+  $('field-notes').addEventListener('paste', () => {
+    setTimeout(() => {
+      const raw = $('field-notes').value;
+      if (raw.includes('\n')) {
+        applySmartCaptionSplit(raw, { forceCategory: false });
+      }
+    }, 20);
+  });
 
   // Geocode search
   $('btn-geocode').addEventListener('click', async () => {

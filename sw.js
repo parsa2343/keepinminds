@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keepinminds-v2';
+const CACHE_NAME = 'keepinminds-v3';
 const APP_SHELL = [
   './',
   './index.html',

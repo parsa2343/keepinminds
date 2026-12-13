@@ -309,8 +309,11 @@
         </div>
 
         <div class="form-group">
-          <label for="field-notes">Caption / Notes</label>
-          <textarea id="field-notes" rows="2" placeholder="Paste the video caption or your own notes..."></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <label for="field-notes">Caption / Description</label>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-split-caption" style="padding:3px 8px;font-size:0.76rem;">Separate Instructions</button>
+          </div>
+          <textarea id="field-notes" rows="3" placeholder="Paste the video caption or your own description..."></textarea>
         </div>
 
         <!-- IN-PERSON / MAP FIELDS -->
