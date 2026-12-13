@@ -30,6 +30,7 @@ let activePlatformFilter = 'all';
 let searchQuery = '';
 let mapCategoryFilter = 'all';
 let deferredInstallPrompt = null;
+let pendingGeminiCallback = null;
 
 // Helpers
 const $ = (id) => document.getElementById(id);
@@ -708,9 +709,7 @@ function openDetailModal(itemId) {
   $('btn-detail-gemini').addEventListener('click', async () => {
     const btn = $('btn-detail-gemini');
     if (!getGeminiKey()) {
-      $('detail-modal-backdrop').classList.add('hidden');
-      switchView('share');
-      showToast('Add your free Gemini API key in Install & Share first.');
+      openGeminiModal(() => btn.click());
       return;
     }
     btn.disabled = true;
@@ -877,9 +876,7 @@ function initEvents() {
 
   $('btn-gemini-analyze').addEventListener('click', async () => {
     if (!getGeminiKey()) {
-      closeItemModal();
-      switchView('share');
-      showToast('Add your free Gemini API key in Install & Share first.');
+      openGeminiModal(() => $('btn-gemini-analyze').click());
       return;
     }
     const btn = $('btn-gemini-analyze');
@@ -1062,13 +1059,56 @@ function initEvents() {
     showToast(`Added "${name}" category!`);
   });
 
-  // Gemini API Key Settings
+  // Gemini API Key Settings (in-app modal + topbar + Share tab sync)
   const updateGeminiStatus = () => {
     const key = getGeminiKey();
     $('gemini-api-key-input').value = key;
+    $('modal-gemini-key').value = key;
     $('gemini-key-status').textContent = key ? '✓ Connected (stored locally on this device)' : 'Not connected';
+    $('modal-gemini-status').textContent = key ? '✓ Connected (stored locally on this device)' : 'Not connected';
+    $('btn-gemini-settings').textContent = key ? '✨ AI Ready' : '✨ Gemini';
+    $('btn-clear-gemini-key').classList.toggle('hidden', !key);
   };
   updateGeminiStatus();
+
+  window.openGeminiModal = (onSaved = null) => {
+    pendingGeminiCallback = typeof onSaved === 'function' ? onSaved : null;
+    updateGeminiStatus();
+    $('gemini-modal-backdrop').classList.remove('hidden');
+    $('modal-gemini-key').focus();
+  };
+
+  const closeGeminiModal = () => {
+    $('gemini-modal-backdrop').classList.add('hidden');
+    pendingGeminiCallback = null;
+  };
+
+  $('btn-gemini-settings').addEventListener('click', () => window.openGeminiModal());
+  $('btn-close-gemini-modal').addEventListener('click', closeGeminiModal);
+  $('btn-cancel-gemini-modal').addEventListener('click', closeGeminiModal);
+  $('gemini-modal-backdrop').addEventListener('click', (e) => {
+    if (e.target === $('gemini-modal-backdrop')) closeGeminiModal();
+  });
+
+  $('gemini-modal-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = $('modal-gemini-key').value.trim();
+    setGeminiKey(val);
+    updateGeminiStatus();
+    const cb = pendingGeminiCallback;
+    $('gemini-modal-backdrop').classList.add('hidden');
+    pendingGeminiCallback = null;
+    showToast(val ? 'Gemini API key saved!' : 'Gemini API key cleared.');
+    if (val && cb) cb();
+  });
+
+  $('btn-clear-gemini-key').addEventListener('click', () => {
+    setGeminiKey('');
+    updateGeminiStatus();
+    closeGeminiModal();
+    showToast('Gemini API key cleared.');
+  });
+
   $('btn-save-gemini-key').addEventListener('click', () => {
     const val = $('gemini-api-key-input').value.trim();
     setGeminiKey(val);
