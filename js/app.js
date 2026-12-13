@@ -635,6 +635,7 @@ function openDetailModal(itemId) {
     `
       )
       .join('');
+    const stepsHTML = (item.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('');
     modeSection = `
       ${
         materialsHTML
@@ -644,6 +645,22 @@ function openDetailModal(itemId) {
             </div>`
           : ''
       }
+      ${
+        stepsHTML
+          ? `<div class="checklist-box">
+              <h3>Step-by-Step Guide</h3>
+              <ol class="steps-list">${stepsHTML}</ol>
+            </div>`
+          : ''
+      }
+    `;
+  } else if (item.steps && item.steps.length) {
+    const stepsHTML = item.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('');
+    modeSection = `
+      <div class="checklist-box">
+        <h3>Step-by-Step Guide</h3>
+        <ol class="steps-list">${stepsHTML}</ol>
+      </div>
     `;
   }
 
@@ -717,20 +734,16 @@ function openDetailModal(itemId) {
     try {
       const ai = await analyzeItemWithGemini(item);
       const updated = { ...item };
-      if (ai.description && (!updated.notes || ai.description.length > updated.notes.length)) {
+      if (ai.description) {
         updated.notes = ai.description;
       }
-      if (Array.isArray(ai.ingredients) && ai.ingredients.length && (!updated.ingredients || !updated.ingredients.length)) {
+      if (Array.isArray(ai.ingredients) && ai.ingredients.length) {
         updated.ingredients = ai.ingredients.map((text) => ({ text, checked: false }));
       }
-      if (Array.isArray(ai.steps) && ai.steps.length && (!updated.steps || !updated.steps.length)) {
+      if (Array.isArray(ai.steps) && ai.steps.length) {
         updated.steps = ai.steps;
-        if (cat.mode !== 'recipe') {
-          const formatted = ai.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
-          updated.notes = [updated.notes, `Steps:\n${formatted}`].filter(Boolean).join('\n\n');
-        }
       }
-      if (Array.isArray(ai.materials) && ai.materials.length && (!updated.materials || !updated.materials.length)) {
+      if (Array.isArray(ai.materials) && ai.materials.length) {
         updated.materials = ai.materials.map((text) => ({ text, checked: false }));
       }
       if (ai.prepTime && !updated.prepTime) updated.prepTime = ai.prepTime;
@@ -742,7 +755,7 @@ function openDetailModal(itemId) {
       saveItem(updated);
       refreshAllViews();
       openDetailModal(item.id);
-      showToast('Expanded details with Gemini!');
+      showToast('Expanded details & steps with Gemini!');
     } catch (err) {
       showToast(err.message || 'Gemini analysis failed.');
       btn.disabled = false;
@@ -1027,6 +1040,11 @@ function initEvents() {
         .map((s) => s.trim())
         .filter(Boolean)
         .map((text) => ({ text, checked: false }));
+      const stepsFromNotes = $('field-steps').value
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (stepsFromNotes.length) payload.steps = stepsFromNotes;
     }
 
     saveItem(payload);

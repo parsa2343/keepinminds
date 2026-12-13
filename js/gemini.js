@@ -48,21 +48,33 @@ export async function analyzeItemWithGemini(item) {
 
   const clip = (str, max = 500) => (str || '').trim().slice(0, max);
 
+  const existingMaterials = (item.materials || [])
+    .map((m) => (typeof m === 'string' ? m : m.text))
+    .filter(Boolean)
+    .join(', ');
+  const existingSteps = (item.steps || []).filter(Boolean).join(' | ');
+
   const lines = [
     `URL: ${item.url || ''}`,
     `Platform: ${item.platform || ''}`,
     `Category: ${item.categoryId || 'other'}`,
-    item.title ? `Title: ${clip(item.title, 140)}` : '',
-    item.notes ? `Notes: ${clip(item.notes, 500)}` : '',
-    item.originalQuestion ? `Question: ${clip(item.originalQuestion, 200)}` : '',
-    item.topComment ? `TopComment: ${clip(item.topComment, 400)}` : ''
+    item.title ? `Title: ${clip(item.title, 160)}` : '',
+    item.notes ? `Notes: ${clip(item.notes, 600)}` : '',
+    item.originalQuestion ? `Question: ${clip(item.originalQuestion, 240)}` : '',
+    item.topComment ? `TopComment: ${clip(item.topComment, 500)}` : '',
+    existingMaterials ? `CurrentMaterials: ${clip(existingMaterials, 250)}` : '',
+    existingSteps ? `CurrentSteps: ${clip(existingSteps, 300)}` : ''
   ].filter(Boolean);
 
-  const prompt = `Fill missing details concisely for this saved link as JSON:
+  const prompt = `You are a practical project/recipe/tech guide assistant. Analyze this saved item and provide thorough, actionable instructions and specific materials/measurements so the user can actually build, cook, or set it up.
+- Never give vague items like "wood" or "tools" — include realistic dimensions, thicknesses, quantities, hardware, or exact tech specs/packages (e.g. "3/4-inch pine boards (cut list: 2x 16x10in, 2x 10x10in...)" or "Raspberry Pi + microSD + Ethernet cable").
+- Write clear, detailed step-by-step instructions with actual measurements, joinery/assembly details, cooking temps/times, or exact commands/network settings (like Pi-hole install & router DNS setup).
+- Write a helpful description explaining how the project works and key tips.
+
 ${lines.join('\n')}
 
-JSON keys (use [] or "" if N/A):
-{"title":"","categoryId":"cooking|activities|travel|tech|woodworking|art|diy|fitness|reading|other","description":"short 1-2 sentence summary","prepTime":"","servings":"","ingredients":[""],"steps":[""],"materials":[""],"estimatedPrice":"","locationHint":""}`;
+Return ONLY JSON:
+{"title":"","categoryId":"cooking|activities|travel|tech|woodworking|art|diy|fitness|reading|other","description":"detailed 2-4 sentence overview + key tips","prepTime":"","servings":"","ingredients":[""],"steps":["Detailed step 1...","Detailed step 2..."],"materials":["Specific material with size/qty..."],"estimatedPrice":"","locationHint":""}`;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(endpoint, {
@@ -71,8 +83,8 @@ JSON keys (use [] or "" if N/A):
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 512,
+        temperature: 0.35,
+        maxOutputTokens: 1400,
         responseMimeType: 'application/json'
       }
     })
