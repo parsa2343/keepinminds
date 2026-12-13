@@ -1,35 +1,35 @@
 :root {
-  --bg: #FAF8F5;
+  --bg: #FAFAFA;
   --surface: #FFFFFF;
-  --surface-subtle: #F3EFEA;
-  --ink: #1C1917;
-  --ink-muted: #57534E;
-  --ink-faint: #706A64;
-  --border: #E6E0D8;
-  --border-strong: #D4CCC2;
+  --surface-subtle: #F1F5F9;
+  --ink: #09090B;
+  --ink-muted: #475569;
+  --ink-faint: #64748B;
+  --border: #E4E4E7;
+  --border-strong: #D4D4D8;
 
-  --accent: #C2593F;
-  --accent-hover: #A94830;
-  --accent-soft: #F9EAE6;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-soft: #EFF6FF;
 
-  --sage: #3D6B52;
-  --sage-soft: #E8F2EC;
-  --cobalt: #2B5B84;
-  --cobalt-soft: #E8F0F7;
-  --amber: #9E5B12;
-  --amber-soft: #FBF1E4;
-  --plum: #6D4C7D;
-  --plum-soft: #F2ECF5;
+  --sage: #15803D;
+  --sage-soft: #ECFDF5;
+  --cobalt: #1D4ED8;
+  --cobalt-soft: #EFF6FF;
+  --amber: #B45309;
+  --amber-soft: #FEF3C7;
+  --plum: #6D28D9;
+  --plum-soft: #F3E8FF;
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.04);
-  --shadow-md: 0 6px 20px rgba(28, 25, 23, 0.07);
-  --shadow-lg: 0 18px 44px rgba(28, 25, 23, 0.14);
+  --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
+  --shadow-md: 0 6px 20px rgba(9, 9, 11, 0.08);
+  --shadow-lg: 0 18px 44px rgba(9, 9, 11, 0.14);
 
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'Quicksand', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Caveat', cursive, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -87,7 +87,7 @@ html, body {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(250, 248, 245, 0.92);
+  background: rgba(250, 250, 250, 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
@@ -108,6 +108,7 @@ html, body {
   gap: 10px;
   text-decoration: none;
   color: var(--ink);
+  cursor: pointer;
 }
 
 .brand-icon {
@@ -117,8 +118,9 @@ html, body {
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: 1.55rem;
-  letter-spacing: -0.01em;
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
   line-height: 1;
 }
 
@@ -281,17 +283,17 @@ html, body {
 
 .page-title {
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 3.2vw, 2.65rem);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.15rem, 3.6vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0;
   margin: 0 0 6px;
 }
 
 .section-title {
   font-family: var(--font-serif);
-  font-size: 1.5rem;
-  font-weight: 400;
+  font-size: 1.7rem;
+  font-weight: 700;
   margin: 0;
 }
 
