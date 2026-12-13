@@ -173,26 +173,36 @@ export async function fetchLinkMetadata(url) {
     }
   }
 
-  // Microlink fallback to grab a still image / title / description for any link missing a thumbnail
-  if (!result.thumbnail) {
+  // Screenshot fallback: try Microlink screenshot=true, then mShots direct screenshot URL
+  if (!result.thumbnail && url && /^https?:\/\//i.test(url)) {
     try {
-      const mlRes = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+      const mlRes = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true`);
       if (mlRes.ok) {
         const ml = await mlRes.json();
         const d = ml?.data;
         if (d) {
-          if (d.image?.url) result.thumbnail = d.image.url;
+          if (d.screenshot?.url) result.thumbnail = d.screenshot.url;
+          else if (d.image?.url) result.thumbnail = d.image.url;
           if (!result.title && d.title) result.title = d.title;
           if (!result.notes && d.description) result.notes = d.description;
           if (!result.author && d.author) result.author = d.author;
         }
       }
     } catch {
-      // Ignore if offline or rate-limited
+      // Ignore if offline or blocked
     }
   }
 
+  if (!result.thumbnail && url && /^https?:\/\//i.test(url)) {
+    result.thumbnail = getScreenshotUrl(url);
+  }
+
   return result;
+}
+
+export function getScreenshotUrl(url) {
+  if (!url || !/^https?:\/\//i.test(url)) return '';
+  return `https://s0.wp.com/mshots/v1/${encodeURIComponent(url)}?w=800`;
 }
 
 export function parseCaptionDetails(rawCaption) {

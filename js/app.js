@@ -16,6 +16,7 @@ import {
   inferCategoryFromText,
   extractPriceFromText,
   fetchLinkMetadata,
+  getScreenshotUrl,
   parseCaptionDetails,
   geocodeLocation
 } from './parser.js';
@@ -202,7 +203,7 @@ function buildCardHTML(item) {
       <div class="card-media">
         ${
           item.thumbnail
-            ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+            ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" onerror="this.style.display='none'" />`
             : `<div class="card-media-fallback">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
                 <span style="font-size:0.74rem;font-weight:600;">${escapeHtml(cat.name)}</span>
@@ -867,6 +868,8 @@ function initEvents() {
     const categoryId = $('field-category').value;
     const cat = getCategoryById(categoryId);
 
+    const thumbnail = $('field-thumbnail').value.trim() || getScreenshotUrl(url);
+
     const payload = {
       id: $('field-id').value || undefined,
       isSample: false,
@@ -875,7 +878,7 @@ function initEvents() {
       title: $('field-title').value.trim(),
       categoryId,
       notes: $('field-notes').value.trim(),
-      thumbnail: $('field-thumbnail').value.trim(),
+      thumbnail,
       author: $('field-author').value.trim(),
       originalQuestion: $('field-original-question').value.trim(),
       topComment: $('field-top-comment').value.trim(),
