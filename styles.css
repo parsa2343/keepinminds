@@ -1,36 +1,36 @@
 :root {
-  --bg: #FAFAFA;
+  --bg: #F2F2F7;
   --surface: #FFFFFF;
-  --surface-subtle: #F1F5F9;
-  --ink: #09090B;
-  --ink-muted: #475569;
-  --ink-faint: #64748B;
-  --border: #E4E4E7;
-  --border-strong: #D4D4D8;
+  --surface-subtle: #E5E5EA;
+  --ink: #1C1C1E;
+  --ink-muted: #6E6E73;
+  --ink-faint: #8E8E93;
+  --border: rgba(60, 60, 67, 0.14);
+  --border-strong: rgba(60, 60, 67, 0.24);
 
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-soft: #EFF6FF;
+  --accent: #007AFF;
+  --accent-hover: #0062CC;
+  --accent-soft: rgba(0, 122, 255, 0.12);
 
-  --sage: #15803D;
-  --sage-soft: #ECFDF5;
-  --cobalt: #1D4ED8;
-  --cobalt-soft: #EFF6FF;
-  --amber: #B45309;
-  --amber-soft: #FEF3C7;
-  --plum: #6D28D9;
-  --plum-soft: #F3E8FF;
+  --sage: #248A3D;
+  --sage-soft: rgba(52, 199, 89, 0.14);
+  --cobalt: #007AFF;
+  --cobalt-soft: rgba(0, 122, 255, 0.12);
+  --amber: #B25000;
+  --amber-soft: rgba(255, 149, 0, 0.14);
+  --plum: #8944AB;
+  --plum-soft: rgba(175, 82, 222, 0.14);
 
-  --radius-sm: 8px;
+  --radius-sm: 10px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.05);
-  --shadow-md: 0 6px 20px rgba(9, 9, 11, 0.08);
-  --shadow-lg: 0 18px 44px rgba(9, 9, 11, 0.14);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.16);
 
-  --font-sans: 'Quicksand', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: 'Caveat', cursive, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 }
 
 *, *::before, *::after {
@@ -87,15 +87,16 @@ html, body {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(250, 250, 250, 0.92);
-  backdrop-filter: blur(12px);
+  background: rgba(242, 242, 247, 0.85);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--border);
 }
 
 .topbar-inner {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 12px 24px;
+  padding: 11px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -118,9 +119,9 @@ html, body {
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: 1.85rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
@@ -283,17 +284,18 @@ html, body {
 
 .page-title {
   font-family: var(--font-serif);
-  font-size: clamp(2.15rem, 3.6vw, 2.9rem);
+  font-size: clamp(1.7rem, 3vw, 2.15rem);
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: 0;
-  margin: 0 0 6px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin: 0 0 4px;
 }
 
 .section-title {
   font-family: var(--font-serif);
-  font-size: 1.7rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
