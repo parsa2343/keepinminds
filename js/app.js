@@ -216,7 +216,7 @@ function buildCardHTML(item) {
   const iconSvg = getCategoryIcon(cat).replace('width="20" height="20"', 'width="28" height="28"');
 
   return `
-    <article class="save-card" data-item-id="${escapeHtml(item.id)}">
+    <article class="save-card" data-item-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-label="${escapeHtml(item.title)} (${escapeHtml(cat.name)})">
       <div class="app-icon-box ${modeClass}">
         ${iconSvg}
         <span class="app-icon-badge is-${plat}">${platformLabel(plat)}</span>
@@ -231,6 +231,12 @@ function attachCardListeners(container) {
   container.querySelectorAll('.save-card').forEach((card) => {
     card.addEventListener('click', () => {
       openDetailModal(card.dataset.itemId);
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openDetailModal(card.dataset.itemId);
+      }
     });
   });
 }
@@ -858,7 +864,10 @@ function openDetailModal(itemId) {
     <div class="detail-actions-bar">
       <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-detail-delete">Delete</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-gemini">✨ Expand Steps with Gemini</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-gemini">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          <span>Expand Steps with Gemini</span>
+        </button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-edit">Edit Details</button>
       </div>
     </div>
@@ -1081,6 +1090,19 @@ function initEvents() {
   $('btn-mobile-add').addEventListener('click', () => openItemModal());
   $('btn-empty-add').addEventListener('click', () => openItemModal());
   $('btn-add-recipe').addEventListener('click', () => openItemModal({ categoryId: 'cooking' }));
+
+  // Escape key closes topmost open modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const modals = ['gemini-modal-backdrop', 'cat-modal-backdrop', 'detail-modal-backdrop', 'item-modal-backdrop'];
+    for (const id of modals) {
+      const el = $(id);
+      if (el && !el.classList.contains('hidden')) {
+        el.classList.add('hidden');
+        break;
+      }
+    }
+  });
 
   // Quick paste bar
   const handleQuickPaste = () => {
