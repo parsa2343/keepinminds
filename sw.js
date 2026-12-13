@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keepinminds-v10';
+const CACHE_NAME = 'keepinminds-v11';
 const APP_SHELL = [
   './',
   './index.html',
@@ -36,13 +36,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Never cache external API calls (oEmbed, Nominatim geocoding, map tiles)
-  if (
-    url.hostname.includes('tiktok.com') ||
-    url.hostname.includes('nominatim.openstreetmap.org') ||
-    url.hostname.includes('tile.openstreetmap.org') ||
-    url.hostname.includes('basemaps.cartocdn.com')
-  ) {
+  // Never cache external API calls
+  if (url.origin !== self.location.origin) {
     event.respondWith(fetch(event.request));
     return;
   }
@@ -50,23 +45,27 @@ self.addEventListener('fetch', (event) => {
   // Strip query parameters when matching index.html so share_target (?url=...) works offline too
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('./index.html'))
+      fetch(event.request)
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
+  // Network-first for same-origin assets so code updates take effect immediately
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return (
-        cached ||
-        fetch(event.request).then((response) => {
-          if (response.ok && url.origin === self.location.origin) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-      );
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
