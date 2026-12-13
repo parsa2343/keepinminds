@@ -422,17 +422,17 @@ html, body {
   font-size: 0.88rem;
 }
 
-/* Cards Grid */
+/* Cards Grid (Compact Entries) */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 12px;
 }
 
 .save-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -449,7 +449,7 @@ html, body {
 
 .card-media {
   position: relative;
-  height: 168px;
+  height: 116px;
   background: var(--surface-subtle);
   overflow: hidden;
   display: flex;
@@ -470,32 +470,32 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 5px;
   color: var(--ink-muted);
   background: linear-gradient(135deg, var(--surface-subtle) 0%, #EAE4DC 100%);
-  padding: 16px;
+  padding: 10px;
   text-align: center;
 }
 
 .card-badges-overlay {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
+  top: 7px;
+  left: 7px;
+  right: 7px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 6px;
+  gap: 5px;
   pointer-events: none;
 }
 
 .platform-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   font-weight: 600;
   background: rgba(28, 25, 23, 0.82);
   color: #FFFFFF;
@@ -510,11 +510,19 @@ html, body {
   background: #A63A50;
 }
 
+.platform-pill.is-reddit {
+  background: #D94E1F;
+}
+
+.platform-pill.is-youtube {
+  background: #C42B2B;
+}
+
 .price-pill {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 500;
-  padding: 3px 9px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.94);
   color: var(--ink);
@@ -522,28 +530,28 @@ html, body {
 }
 
 .card-body {
-  padding: 15px 16px 16px;
+  padding: 10px 12px 11px;
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 8px;
+  gap: 5px;
 }
 
 .card-category-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .cat-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.74rem;
+  gap: 4px;
+  font-size: 0.7rem;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: 5px;
   background: var(--surface-subtle);
   color: var(--ink-muted);
 }
@@ -565,9 +573,9 @@ html, body {
 
 .card-title {
   margin: 0;
-  font-size: 1.04rem;
+  font-size: 0.94rem;
   font-weight: 600;
-  line-height: 1.32;
+  line-height: 1.28;
   color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -577,7 +585,7 @@ html, body {
 
 .card-notes {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--ink-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -585,15 +593,26 @@ html, body {
   overflow: hidden;
 }
 
+.card-notes.is-expanded-reddit {
+  -webkit-line-clamp: 4;
+  color: var(--ink);
+  background: var(--bg);
+  border-left: 2px solid #D94E1F;
+  padding: 5px 8px;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
 .card-meta-footer {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 7px;
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.8rem;
+  gap: 6px;
+  font-size: 0.75rem;
   color: var(--ink-muted);
 }
 

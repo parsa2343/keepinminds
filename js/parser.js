@@ -11,6 +11,7 @@ export function detectPlatform(url) {
   const lower = url.toLowerCase();
   if (lower.includes('tiktok.com')) return 'tiktok';
   if (lower.includes('instagram.com') || lower.includes('instagr.am')) return 'instagram';
+  if (lower.includes('reddit.com') || lower.includes('redd.it')) return 'reddit';
   if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube';
   return 'other';
 }
@@ -21,6 +22,9 @@ export function inferCategoryFromText(text) {
   if (/\b(recipe|cook|bake|ingredients|tbsp|tsp|cups?|oven|skillet|noodles|pasta|salad|sauce|dinner|breakfast|lunch|marinate)\b/.test(lower)) {
     return 'cooking';
   }
+  if (/\b(tech|gadget|keyboard|laptop|macbook|pc|monitor|gpu|cpu|software|app|coding|homelab|raspberry pi|3d print|desk setup|headphones|camera|linux|ai tool)\b/.test(lower)) {
+    return 'tech';
+  }
   if (/\b(woodwork|woodworking|lumber|oak|walnut|plywood|saw|chisel|router|joinery|mortise|tenon|sandpaper|workbench|table)\b/.test(lower)) {
     return 'woodworking';
   }
@@ -29,6 +33,12 @@ export function inferCategoryFromText(text) {
   }
   if (/\b(hike|trail|museum|gallery|market|cafe|coffee|restaurant|bar|tickets|admission|visit|park|beach|patio|bistro|brunch)\b/.test(lower)) {
     return 'activities';
+  }
+  if (/\b(workout|gym|exercise|mobility|stretch|running|cardio|protein|fitness|kettlebell)\b/.test(lower)) {
+    return 'fitness';
+  }
+  if (/\b(book|podcast|course|study|history|science|read|essay|article)\b/.test(lower)) {
+    return 'reading';
   }
   if (/\b(diy|renovation|shelf|organize|craft|home project)\b/.test(lower)) {
     return 'diy';
@@ -46,6 +56,34 @@ export function extractPriceFromText(text) {
   return '';
 }
 
+function extractYouTubeId(url) {
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  return match ? match[1] : null;
+}
+
+function extractRedditImage(post) {
+  if (!post) return '';
+  if (post.preview?.images?.[0]?.source?.url) {
+    return post.preview.images[0].source.url;
+  }
+  if (post.media_metadata) {
+    const firstKey = Object.keys(post.media_metadata)[0];
+    const meta = post.media_metadata[firstKey];
+    if (meta?.s?.u) return meta.s.u;
+    if (meta?.s?.gif) return meta.s.gif;
+  }
+  if (post.secure_media?.oembed?.thumbnail_url) {
+    return post.secure_media.oembed.thumbnail_url;
+  }
+  if (post.url_overridden_by_dest && /\.(jpe?g|png|webp|gif)(\?.*)?$/i.test(post.url_overridden_by_dest)) {
+    return post.url_overridden_by_dest;
+  }
+  if (post.thumbnail && /^https?:\/\//i.test(post.thumbnail)) {
+    return post.thumbnail;
+  }
+  return '';
+}
+
 export async function fetchLinkMetadata(url) {
   const platform = detectPlatform(url);
   const result = {
@@ -53,7 +91,10 @@ export async function fetchLinkMetadata(url) {
     title: '',
     author: '',
     thumbnail: '',
-    notes: ''
+    notes: '',
+    originalQuestion: '',
+    topComment: '',
+    topCommentAuthor: ''
   };
 
   if (platform === 'tiktok') {
@@ -68,16 +109,86 @@ export async function fetchLinkMetadata(url) {
         result.notes = data.title || '';
       }
     } catch {
-      // Fallback to URL parsing if offline or CORS blocked
+      // Fallback below
     }
     if (!result.author) {
       const userMatch = url.match(/tiktok\.com\/(@[A-Za-z0-9_.-]+)/i);
       if (userMatch) result.author = userMatch[1];
     }
+  } else if (platform === 'youtube') {
+    const ytId = extractYouTubeId(url);
+    if (ytId) {
+      result.thumbnail = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+    }
+    try {
+      const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+      if (res.ok) {
+        const data = await res.json();
+        result.title = data.title || '';
+        result.author = data.author_name || '';
+        if (data.thumbnail_url) result.thumbnail = data.thumbnail_url;
+      }
+    } catch {
+      // Still have ytimg thumbnail
+    }
+  } else if (platform === 'reddit') {
+    try {
+      const cleanBase = url.split('?')[0].split('#')[0].replace(/\/$/, '');
+      if (cleanBase.includes('/comments/')) {
+        const jsonUrl = `${cleanBase}.json?limit=6&sort=top&raw_json=1`;
+        const res = await fetch(jsonUrl);
+        if (res.ok) {
+          const data = await res.json();
+          const post = data?.[0]?.data?.children?.[0]?.data;
+          if (post) {
+            result.originalQuestion = post.title || '';
+            result.title = post.title || '';
+            result.author = post.subreddit_name_prefixed
+              ? `${post.subreddit_name_prefixed}${post.author ? ` · u/${post.author}` : ''}`
+              : post.author
+                ? `u/${post.author}`
+                : '';
+            result.notes = (post.selftext || '').trim();
+            result.thumbnail = extractRedditImage(post);
+          }
+          const comments = data?.[1]?.data?.children || [];
+          const validComments = comments.filter(
+            (c) => c.kind === 't1' && c.data && !c.data.stickied && c.data.body && c.data.body !== '[deleted]' && c.data.body !== '[removed]'
+          );
+          const best =
+            validComments.find((c) => c.data.author !== 'AutoModerator') || validComments[0];
+          if (best?.data) {
+            result.topComment = best.data.body.trim();
+            result.topCommentAuthor = best.data.author ? `u/${best.data.author}` : '';
+          }
+        }
+      }
+    } catch {
+      // Fallback below
+    }
   } else if (platform === 'instagram') {
     const igMatch = url.match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/i);
     if (igMatch) {
       result.title = result.title || 'Instagram Reel';
+    }
+  }
+
+  // Microlink fallback to grab a still image / title / description for any link missing a thumbnail
+  if (!result.thumbnail) {
+    try {
+      const mlRes = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+      if (mlRes.ok) {
+        const ml = await mlRes.json();
+        const d = ml?.data;
+        if (d) {
+          if (d.image?.url) result.thumbnail = d.image.url;
+          if (!result.title && d.title) result.title = d.title;
+          if (!result.notes && d.description) result.notes = d.description;
+          if (!result.author && d.author) result.author = d.author;
+        }
+      }
+    } catch {
+      // Ignore if offline or rate-limited
     }
   }
 

@@ -5,9 +5,12 @@ export const DEFAULT_CATEGORIES = [
   { id: 'cooking', name: 'Cooking & Food', mode: 'recipe' },
   { id: 'activities', name: 'In-Person & Activities', mode: 'place' },
   { id: 'travel', name: 'Spots & Dining', mode: 'place' },
+  { id: 'tech', name: 'Tech & Gear', mode: 'project' },
   { id: 'woodworking', name: 'Woodworking', mode: 'project' },
   { id: 'art', name: 'Art & Craft', mode: 'project' },
   { id: 'diy', name: 'DIY & Home', mode: 'project' },
+  { id: 'fitness', name: 'Fitness & Health', mode: 'project' },
+  { id: 'reading', name: 'Learning & Books', mode: 'note' },
   { id: 'other', name: 'Other', mode: 'note' }
 ];
 
@@ -122,7 +125,10 @@ export function getCategories() {
     const raw = localStorage.getItem(CATEGORIES_KEY);
     if (!raw) return [...DEFAULT_CATEGORIES];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_CATEGORIES];
+    if (!Array.isArray(parsed) || !parsed.length) return [...DEFAULT_CATEGORIES];
+    const existingIds = new Set(parsed.map((c) => c.id));
+    const missingDefaults = DEFAULT_CATEGORIES.filter((d) => !existingIds.has(d.id));
+    return [...parsed, ...missingDefaults];
   } catch {
     return [...DEFAULT_CATEGORIES];
   }

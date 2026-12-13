@@ -52,6 +52,7 @@ function showToast(message) {
 function platformLabel(platform) {
   if (platform === 'tiktok') return 'TikTok';
   if (platform === 'instagram') return 'Instagram';
+  if (platform === 'reddit') return 'Reddit';
   if (platform === 'youtube') return 'YouTube';
   return 'Link';
 }
@@ -189,6 +190,12 @@ function buildCardHTML(item) {
   }
 
   const priceOrCost = item.price || item.projectCost || '';
+  const isReddit = plat === 'reddit' || Boolean(item.topComment || item.originalQuestion);
+  const redditDesc = item.topComment
+    ? `<strong>Top comment${item.topCommentAuthor ? ` (${escapeHtml(item.topCommentAuthor)})` : ''}:</strong> ${escapeHtml(item.topComment)}`
+    : item.notes
+      ? escapeHtml(item.notes)
+      : '';
 
   return `
     <article class="save-card" data-item-id="${escapeHtml(item.id)}">
@@ -197,8 +204,8 @@ function buildCardHTML(item) {
           item.thumbnail
             ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
             : `<div class="card-media-fallback">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-                <span style="font-size:0.78rem;font-weight:600;">${escapeHtml(cat.name)}</span>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                <span style="font-size:0.74rem;font-weight:600;">${escapeHtml(cat.name)}</span>
               </div>`
         }
         <div class="card-badges-overlay">
@@ -209,10 +216,16 @@ function buildCardHTML(item) {
       <div class="card-body">
         <div class="card-category-row">
           <span class="cat-tag ${modeClass}">${escapeHtml(cat.name)}</span>
-          ${item.author ? `<span class="muted-text" style="font-size:0.76rem;">${escapeHtml(item.author)}</span>` : ''}
+          ${item.author ? `<span class="muted-text" style="font-size:0.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.author)}</span>` : ''}
         </div>
         <h3 class="card-title">${escapeHtml(item.title)}</h3>
-        ${item.notes ? `<p class="card-notes">${escapeHtml(item.notes)}</p>` : ''}
+        ${
+          isReddit && redditDesc
+            ? `<p class="card-notes is-expanded-reddit">${redditDesc}</p>`
+            : item.notes
+              ? `<p class="card-notes">${escapeHtml(item.notes)}</p>`
+              : ''
+        }
         <div class="card-meta-footer">
           ${footerLeft}
           <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="card-open-link" onclick="event.stopPropagation()">Open ↗</a>
@@ -243,7 +256,7 @@ function renderLibrary() {
     if (activeCategoryFilter !== 'all' && item.categoryId !== activeCategoryFilter) return false;
     const plat = item.platform || detectPlatform(item.url);
     if (activePlatformFilter !== 'all') {
-      if (activePlatformFilter === 'other' && (plat === 'tiktok' || plat === 'instagram')) return false;
+      if (activePlatformFilter === 'other' && ['tiktok', 'instagram', 'reddit', 'youtube'].includes(plat)) return false;
       if (activePlatformFilter !== 'other' && plat !== activePlatformFilter) return false;
     }
     if (searchQuery.trim()) {
@@ -251,6 +264,8 @@ function renderLibrary() {
       const hay = [
         item.title,
         item.notes,
+        item.originalQuestion,
+        item.topComment,
         item.author,
         item.locationName,
         item.price,
@@ -347,9 +362,15 @@ function renderMapView() {
 // Add / Edit Modal Logic
 function updateConditionalFieldsets() {
   const cat = getCategoryById($('field-category').value);
+  const isReddit =
+    detectPlatform($('field-url').value) === 'reddit' ||
+    Boolean($('field-original-question').value.trim()) ||
+    Boolean($('field-top-comment').value.trim());
+
   $('fieldset-place').classList.toggle('hidden', cat.mode !== 'place');
   $('fieldset-recipe').classList.toggle('hidden', cat.mode !== 'recipe');
   $('fieldset-project').classList.toggle('hidden', cat.mode !== 'project');
+  $('fieldset-reddit').classList.toggle('hidden', !isReddit);
 }
 
 function openItemModal(prefill = {}) {
@@ -362,6 +383,11 @@ function openItemModal(prefill = {}) {
   $('field-notes').value = prefill.notes || '';
   $('field-thumbnail').value = prefill.thumbnail || '';
   $('field-author').value = prefill.author || '';
+
+  // Reddit / Q&A fields
+  $('field-original-question').value = prefill.originalQuestion || '';
+  $('field-top-comment').value = prefill.topComment || '';
+  $('field-top-comment-author').value = prefill.topCommentAuthor || '';
 
   const categories = getCategories();
   if (prefill.categoryId && categories.some((c) => c.id === prefill.categoryId)) {
@@ -490,18 +516,38 @@ async function runAutoFill() {
   const meta = await fetchLinkMetadata(cleanUrl);
   if (meta.thumbnail) $('field-thumbnail').value = meta.thumbnail;
   if (meta.author) $('field-author').value = meta.author;
+  if (meta.originalQuestion && !$('field-original-question').value) {
+    $('field-original-question').value = meta.originalQuestion;
+  }
+  if (meta.topComment && !$('field-top-comment').value) {
+    $('field-top-comment').value = meta.topComment;
+  }
+  if (meta.topCommentAuthor) {
+    $('field-top-comment-author').value = meta.topCommentAuthor;
+  }
 
   const captionSource = meta.notes || $('field-notes').value || meta.title;
   if (captionSource) {
     applySmartCaptionSplit(captionSource, { forceCategory: true });
-  } else if (meta.title && !$('field-title').value) {
+  }
+  if (meta.title && !$('field-title').value) {
     $('field-title').value = meta.title;
   }
 
+  // Also infer category from title/originalQuestion if notes were empty
+  const fallbackCat = inferCategoryFromText(`${$('field-title').value} ${$('field-original-question').value} ${$('field-top-comment').value}`);
+  if (fallbackCat && !$('field-id').value) {
+    $('field-category').value = fallbackCat;
+  }
+
+  updateConditionalFieldsets();
   updatePreviewStrip();
-  $('meta-status').textContent = meta.thumbnail
-    ? 'Fetched TikTok caption, separated instructions & detected category!'
-    : 'Link parsed! Paste any caption below to auto-separate instructions.';
+  $('meta-status').textContent =
+    meta.platform === 'reddit' && (meta.topComment || meta.originalQuestion)
+      ? 'Fetched Reddit question, top comment & still image!'
+      : meta.thumbnail
+        ? 'Fetched still image, caption & auto-detected category!'
+        : 'Link parsed! Paste any caption below to auto-separate instructions.';
 }
 
 // Detail Modal
@@ -598,15 +644,37 @@ function openDetailModal(itemId) {
     `;
   }
 
+  const redditSection =
+    item.originalQuestion || item.topComment
+      ? `<div class="checklist-box" style="border-left:3px solid #D94E1F;">
+          ${
+            item.originalQuestion
+              ? `<div style="margin-bottom:${item.topComment ? '12px' : '0'};">
+                  <h3>Original Question</h3>
+                  <p style="margin:0;font-weight:600;">${escapeHtml(item.originalQuestion)}</p>
+                </div>`
+              : ''
+          }
+          ${
+            item.topComment
+              ? `<div>
+                  <h3>Top Comment ${item.topCommentAuthor ? `· ${escapeHtml(item.topCommentAuthor)}` : ''}</h3>
+                  <p style="margin:0;white-space:pre-line;font-size:0.92rem;">${escapeHtml(item.topComment)}</p>
+                </div>`
+              : ''
+          }
+        </div>`
+      : '';
+
   $('detail-body').innerHTML = `
     <div class="${item.thumbnail ? 'detail-hero' : ''}">
       ${item.thumbnail ? `<img src="${escapeHtml(item.thumbnail)}" alt="" class="detail-thumb" />` : ''}
       <div>
         <h2 class="detail-title" id="detail-title">${escapeHtml(item.title)}</h2>
         ${item.author ? `<p class="muted-text" style="margin:0 0 10px;">Saved from ${escapeHtml(item.author)}</p>` : ''}
-        ${item.notes ? `<p style="margin:0 0 14px;">${escapeHtml(item.notes)}</p>` : ''}
+        ${item.notes ? `<p style="margin:0 0 14px;white-space:pre-line;">${escapeHtml(item.notes)}</p>` : ''}
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Original Video ↗</a>
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Original Link ↗</a>
           ${
             cat.mode === 'place' && typeof item.lat === 'number'
               ? `<a href="https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Google Maps Directions ↗</a>`
@@ -615,6 +683,7 @@ function openDetailModal(itemId) {
         </div>
       </div>
     </div>
+    ${redditSection}
     ${modeSection}
     <div class="detail-actions-bar">
       <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-detail-delete">Delete</button>
@@ -739,6 +808,7 @@ function initEvents() {
   $('btn-close-item-modal').addEventListener('click', closeItemModal);
   $('btn-cancel-item').addEventListener('click', closeItemModal);
   $('field-category').addEventListener('change', updateConditionalFieldsets);
+  $('field-url').addEventListener('input', updateConditionalFieldsets);
   $('btn-fetch-meta').addEventListener('click', runAutoFill);
   $('btn-split-caption').addEventListener('click', () => {
     const raw = $('field-notes').value;
@@ -806,7 +876,10 @@ function initEvents() {
       categoryId,
       notes: $('field-notes').value.trim(),
       thumbnail: $('field-thumbnail').value.trim(),
-      author: $('field-author').value.trim()
+      author: $('field-author').value.trim(),
+      originalQuestion: $('field-original-question').value.trim(),
+      topComment: $('field-top-comment').value.trim(),
+      topCommentAuthor: $('field-top-comment-author').value.trim()
     };
 
     if (cat.mode === 'place') {

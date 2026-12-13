@@ -97,6 +97,8 @@
               <option value="all">All Platforms</option>
               <option value="tiktok">TikTok</option>
               <option value="instagram">Instagram</option>
+              <option value="reddit">Reddit</option>
+              <option value="youtube">YouTube</option>
               <option value="other">Other Links</option>
             </select>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-manage-categories" title="Add custom category">+ Category</button>
@@ -399,7 +401,24 @@
           </div>
         </fieldset>
 
-        <input type="hidden" id="field-thumbnail" />
+        <!-- REDDIT / DISCUSSION FIELDS -->
+        <fieldset class="conditional-fieldset hidden" id="fieldset-reddit">
+          <legend>Reddit Question &amp; Top Comment</legend>
+          <div class="form-group">
+            <label for="field-original-question">Original Question</label>
+            <input type="text" id="field-original-question" placeholder="Original post title / question..." />
+          </div>
+          <div class="form-group">
+            <label for="field-top-comment">Top Comment</label>
+            <textarea id="field-top-comment" rows="3" placeholder="Top-voted answer or comment..."></textarea>
+          </div>
+          <input type="hidden" id="field-top-comment-author" />
+        </fieldset>
+
+        <div class="form-group">
+          <label for="field-thumbnail">Still Image URL (auto-fetched when available)</label>
+          <input type="url" id="field-thumbnail" placeholder="https://... (auto-filled from TikTok, Reddit, YouTube, or link preview)" />
+        </div>
         <input type="hidden" id="field-author" />
 
         <div class="modal-footer">
