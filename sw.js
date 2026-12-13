@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keepinminds-v5';
+const CACHE_NAME = 'keepinminds-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const APP_SHELL = [
   './js/store.js',
   './js/parser.js',
   './js/map.js',
+  './js/gemini.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

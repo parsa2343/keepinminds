@@ -239,6 +239,23 @@
               </label>
             </div>
           </article>
+
+          <!-- Card 5: Connect Gemini AI -->
+          <article class="setup-card">
+            <div class="setup-card-head">
+              <span class="setup-step">05</span>
+              <h3>Connect Gemini AI (Detailed Analysis)</h3>
+            </div>
+            <p>Connect your Google account's free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">Google AI Studio API Key</a> to automatically expand missing steps, ingredients, materials, and details. Your key stays privately on your device.</p>
+            <div class="form-group">
+              <label for="gemini-api-key-input">Gemini API Key</label>
+              <div class="input-with-btn">
+                <input type="password" id="gemini-api-key-input" placeholder="AIza..." autocomplete="off" />
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-gemini-key">Save</button>
+              </div>
+              <span class="field-hint" id="gemini-key-status">Not connected</span>
+            </div>
+          </article>
         </div>
       </section>
     </main>
@@ -311,9 +328,12 @@
         </div>
 
         <div class="form-group">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <label for="field-notes">Caption / Description</label>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-split-caption" style="padding:3px 8px;font-size:0.76rem;">Separate Instructions</button>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-split-caption" style="padding:3px 8px;font-size:0.76rem;">Separate Instructions</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-gemini-analyze" style="padding:3px 9px;font-size:0.76rem;">✨ Analyze with Gemini</button>
+            </div>
           </div>
           <textarea id="field-notes" rows="3" placeholder="Paste the video caption or your own description..."></textarea>
         </div>

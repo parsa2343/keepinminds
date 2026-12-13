@@ -21,6 +21,7 @@ import {
   geocodeLocation
 } from './parser.js';
 import { initOrRefreshMap, focusMapItem, renderDetailMiniMap } from './map.js';
+import { getGeminiKey, setGeminiKey, analyzeItemWithGemini } from './gemini.js';
 
 // State
 let currentView = 'library';
@@ -688,7 +689,10 @@ function openDetailModal(itemId) {
     ${modeSection}
     <div class="detail-actions-bar">
       <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-detail-delete">Delete</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-edit">Edit Details</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-gemini">✨ Expand Steps with Gemini</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-edit">Edit Details</button>
+      </div>
     </div>
   `;
 
@@ -700,6 +704,52 @@ function openDetailModal(itemId) {
         toggleItemCheck(item.id, cb.dataset.checkField, parseInt(cb.dataset.checkIdx, 10));
       });
     });
+
+  $('btn-detail-gemini').addEventListener('click', async () => {
+    const btn = $('btn-detail-gemini');
+    if (!getGeminiKey()) {
+      $('detail-modal-backdrop').classList.add('hidden');
+      switchView('share');
+      showToast('Add your free Gemini API key in Install & Share first.');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+    try {
+      const ai = await analyzeItemWithGemini(item);
+      const updated = { ...item };
+      if (ai.description && (!updated.notes || ai.description.length > updated.notes.length)) {
+        updated.notes = ai.description;
+      }
+      if (Array.isArray(ai.ingredients) && ai.ingredients.length && (!updated.ingredients || !updated.ingredients.length)) {
+        updated.ingredients = ai.ingredients.map((text) => ({ text, checked: false }));
+      }
+      if (Array.isArray(ai.steps) && ai.steps.length && (!updated.steps || !updated.steps.length)) {
+        updated.steps = ai.steps;
+        if (cat.mode !== 'recipe') {
+          const formatted = ai.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+          updated.notes = [updated.notes, `Steps:\n${formatted}`].filter(Boolean).join('\n\n');
+        }
+      }
+      if (Array.isArray(ai.materials) && ai.materials.length && (!updated.materials || !updated.materials.length)) {
+        updated.materials = ai.materials.map((text) => ({ text, checked: false }));
+      }
+      if (ai.prepTime && !updated.prepTime) updated.prepTime = ai.prepTime;
+      if (ai.servings && !updated.servings) updated.servings = ai.servings;
+      if (ai.estimatedPrice && !updated.price && !updated.projectCost) {
+        if (cat.mode === 'place') updated.price = ai.estimatedPrice;
+        else updated.projectCost = ai.estimatedPrice;
+      }
+      saveItem(updated);
+      refreshAllViews();
+      openDetailModal(item.id);
+      showToast('Expanded details with Gemini!');
+    } catch (err) {
+      showToast(err.message || 'Gemini analysis failed.');
+      btn.disabled = false;
+      btn.textContent = '✨ Expand Steps with Gemini';
+    }
+  });
 
   $('btn-detail-edit').addEventListener('click', () => {
     $('detail-modal-backdrop').classList.add('hidden');
@@ -825,6 +875,73 @@ function initEvents() {
     }, 20);
   });
 
+  $('btn-gemini-analyze').addEventListener('click', async () => {
+    if (!getGeminiKey()) {
+      closeItemModal();
+      switchView('share');
+      showToast('Add your free Gemini API key in Install & Share first.');
+      return;
+    }
+    const btn = $('btn-gemini-analyze');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+    try {
+      const ai = await analyzeItemWithGemini({
+        url: $('field-url').value.trim(),
+        platform: detectPlatform($('field-url').value.trim()),
+        categoryId: $('field-category').value,
+        title: $('field-title').value.trim(),
+        notes: $('field-notes').value.trim(),
+        originalQuestion: $('field-original-question').value.trim(),
+        topComment: $('field-top-comment').value.trim(),
+        ingredients: $('field-ingredients').value.split('\n').filter(Boolean),
+        steps: $('field-steps').value.split('\n').filter(Boolean),
+        materials: $('field-materials').value.split('\n').filter(Boolean)
+      });
+
+      if (ai.categoryId && getCategories().some((c) => c.id === ai.categoryId)) {
+        $('field-category').value = ai.categoryId;
+        updateConditionalFieldsets();
+      }
+      if (ai.title && (!$('field-title').value.trim() || $('field-title').value === 'Instagram Reel')) {
+        $('field-title').value = ai.title;
+      }
+      if (ai.description) {
+        $('field-notes').value = ai.description;
+      }
+      if (ai.prepTime && !$('field-prep-time').value) $('field-prep-time').value = ai.prepTime;
+      if (ai.servings && !$('field-servings').value) $('field-servings').value = ai.servings;
+      if (Array.isArray(ai.ingredients) && ai.ingredients.length && !$('field-ingredients').value.trim()) {
+        $('field-ingredients').value = ai.ingredients.join('\n');
+      }
+      if (Array.isArray(ai.steps) && ai.steps.length) {
+        const cat = getCategoryById($('field-category').value);
+        if (cat.mode === 'recipe' && !$('field-steps').value.trim()) {
+          $('field-steps').value = ai.steps.join('\n');
+        } else if (cat.mode !== 'recipe') {
+          const formatted = ai.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+          $('field-notes').value = [$('field-notes').value.trim(), `Steps:\n${formatted}`].filter(Boolean).join('\n\n');
+        }
+      }
+      if (Array.isArray(ai.materials) && ai.materials.length && !$('field-materials').value.trim()) {
+        $('field-materials').value = ai.materials.join('\n');
+      }
+      if (ai.estimatedPrice) {
+        if (!$('field-price').value) $('field-price').value = ai.estimatedPrice;
+        if (!$('field-project-cost').value) $('field-project-cost').value = ai.estimatedPrice;
+      }
+      if (ai.locationHint && !$('field-location-name').value) {
+        $('field-location-name').value = ai.locationHint;
+      }
+      showToast('Gemini filled in detailed steps & info!');
+    } catch (err) {
+      showToast(err.message || 'Gemini analysis failed.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✨ Analyze with Gemini';
+    }
+  });
+
   // Geocode search
   $('btn-geocode').addEventListener('click', async () => {
     const query = $('field-location-search').value.trim();
@@ -943,6 +1060,20 @@ function initEvents() {
     $('cat-modal-backdrop').classList.add('hidden');
     refreshAllViews();
     showToast(`Added "${name}" category!`);
+  });
+
+  // Gemini API Key Settings
+  const updateGeminiStatus = () => {
+    const key = getGeminiKey();
+    $('gemini-api-key-input').value = key;
+    $('gemini-key-status').textContent = key ? '✓ Connected (stored locally on this device)' : 'Not connected';
+  };
+  updateGeminiStatus();
+  $('btn-save-gemini-key').addEventListener('click', () => {
+    const val = $('gemini-api-key-input').value.trim();
+    setGeminiKey(val);
+    updateGeminiStatus();
+    showToast(val ? 'Gemini API key saved!' : 'Gemini API key cleared.');
   });
 
   // Share & Backup controls
