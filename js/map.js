@@ -49,7 +49,7 @@ export function initOrRefreshMap(containerId, placeItems, getCategoryFn, onOpenD
     mainMap = L.map(containerId, {
       zoomControl: true,
       scrollWheelZoom: true
-    }).setView([49.2827, -123.1207], 12);
+    }).setView([45.5017, -73.5673], 12);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
@@ -107,6 +107,8 @@ export function initOrRefreshMap(containerId, placeItems, getCategoryFn, onOpenD
       mainMap.setView(bounds[0], 14);
     } else if (bounds.length > 1) {
       mainMap.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 });
+    } else {
+      mainMap.setView([45.5017, -73.5673], 12);
     }
   }, 60);
 }
