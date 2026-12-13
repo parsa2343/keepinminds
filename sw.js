@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keepinminds-v15';
+const CACHE_NAME = 'keepinminds-v16';
 const APP_SHELL = [
   './',
   './index.html',
@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   // Strip query parameters when matching index.html so share_target (?url=...) works offline too
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((res) => {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
@@ -56,9 +56,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for same-origin assets so code updates take effect immediately
+  // Network-first (bypassing browser HTTP cache) so HTML & JS versions always stay in sync
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         if (response.ok) {
           const clone = response.clone();

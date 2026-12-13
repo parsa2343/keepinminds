@@ -173,10 +173,12 @@ export async function fetchLinkMetadata(url) {
     }
   }
 
-  // Screenshot fallback: try Microlink screenshot=true, then mShots direct screenshot URL
+  // Screenshot fallback: try Microlink screenshot=true (with short timeout), then mShots direct screenshot URL
   if (!result.thumbnail && url && /^https?:\/\//i.test(url)) {
     try {
-      const mlRes = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true`);
+      const mlRes = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true`, {
+        signal: AbortSignal.timeout ? AbortSignal.timeout(3500) : undefined
+      });
       if (mlRes.ok) {
         const ml = await mlRes.json();
         const d = ml?.data;
