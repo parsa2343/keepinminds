@@ -170,69 +170,55 @@ function renderCategoryControls() {
   mapSelect.value = mapCategoryFilter;
 }
 
-// Card Template
+function getCategoryIcon(cat) {
+  const id = cat?.id || '';
+  const mode = cat?.mode || 'note';
+  if (id === 'cooking' || mode === 'recipe') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`;
+  }
+  if (id === 'activities' || id === 'travel' || mode === 'place') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
+  }
+  if (id === 'tech') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>`;
+  }
+  if (id === 'woodworking') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/></svg>`;
+  }
+  if (id === 'art') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`;
+  }
+  if (id === 'diy') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`;
+  }
+  if (id === 'fitness') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>`;
+  }
+  if (id === 'reading') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`;
+  }
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`;
+}
+
+// Card Template (Compact Square Tile)
 function buildCardHTML(item) {
   const cat = getCategoryById(item.categoryId);
   const modeClass = `mode-${cat.mode}`;
   const plat = item.platform || detectPlatform(item.url);
-
-  let footerLeft = '';
-  if (cat.mode === 'place') {
-    footerLeft = item.locationName
-      ? `<span class="card-location-line">📍 ${escapeHtml(item.locationName)}</span>`
-      : `<span class="card-location-line">📍 Pin not set</span>`;
-  } else if (cat.mode === 'recipe') {
-    const count = item.ingredients?.length || 0;
-    footerLeft = `<span>${item.prepTime ? escapeHtml(item.prepTime) + ' · ' : ''}${count} ingredients</span>`;
-  } else if (cat.mode === 'project') {
-    const count = item.materials?.length || 0;
-    const statusMap = { idea: 'Idea', 'in-progress': 'In Progress', completed: 'Completed' };
-    footerLeft = `<span>${statusMap[item.projectStatus] || 'Project'}${count ? ` · ${count} items` : ''}</span>`;
-  } else {
-    footerLeft = `<span>${item.author ? escapeHtml(item.author) : 'Saved link'}</span>`;
-  }
-
   const priceOrCost = item.price || item.projectCost || '';
-  const isReddit = plat === 'reddit' || Boolean(item.topComment || item.originalQuestion);
-  const redditDesc = item.topComment
-    ? `<strong>Top comment${item.topCommentAuthor ? ` (${escapeHtml(item.topCommentAuthor)})` : ''}:</strong> ${escapeHtml(item.topComment)}`
-    : item.notes
-      ? escapeHtml(item.notes)
-      : '';
 
   return `
     <article class="save-card" data-item-id="${escapeHtml(item.id)}">
-      <div class="card-media">
-        ${
-          item.thumbnail
-            ? `<img src="${escapeHtml(item.thumbnail)}" alt="${escapeHtml(item.title)}" loading="lazy" onerror="this.style.display='none'" />`
-            : `<div class="card-media-fallback">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-                <span style="font-size:0.74rem;font-weight:600;">${escapeHtml(cat.name)}</span>
-              </div>`
-        }
-        <div class="card-badges-overlay">
+      <div class="tile-top">
+        <span class="tile-icon ${modeClass}" aria-hidden="true">${getCategoryIcon(cat)}</span>
+        <div class="tile-badges">
           <span class="platform-pill is-${plat}">${platformLabel(plat)}</span>
           ${priceOrCost ? `<span class="price-pill">${escapeHtml(priceOrCost)}</span>` : ''}
         </div>
       </div>
-      <div class="card-body">
-        <div class="card-category-row">
-          <span class="cat-tag ${modeClass}">${escapeHtml(cat.name)}</span>
-          ${item.author ? `<span class="muted-text" style="font-size:0.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.author)}</span>` : ''}
-        </div>
+      <div class="tile-bottom">
+        <span class="tile-cat-label">${escapeHtml(cat.name)}</span>
         <h3 class="card-title">${escapeHtml(item.title)}</h3>
-        ${
-          isReddit && redditDesc
-            ? `<p class="card-notes is-expanded-reddit">${redditDesc}</p>`
-            : item.notes
-              ? `<p class="card-notes">${escapeHtml(item.notes)}</p>`
-              : ''
-        }
-        <div class="card-meta-footer">
-          ${footerLeft}
-          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="card-open-link" onclick="event.stopPropagation()">Open ↗</a>
-        </div>
       </div>
     </article>
   `;
@@ -686,25 +672,40 @@ function openDetailModal(itemId) {
         </div>`
       : '';
 
+  const hasCoords = typeof item.lat === 'number' && !Number.isNaN(item.lat) && typeof item.lng === 'number' && !Number.isNaN(item.lng);
+  const placeSection =
+    cat.mode === 'place' || hasCoords
+      ? `<div class="checklist-box">
+          <h3>Location</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:0.92rem;">
+            ${item.locationName ? `<div><strong>Place:</strong> ${escapeHtml(item.locationName)}</div>` : ''}
+            ${item.price ? `<div><strong>Price:</strong> ${escapeHtml(item.price)}</div>` : ''}
+            ${cat.mode === 'place' ? `<div><strong>Status:</strong> ${item.visited ? '✓ Visited' : 'Want to go'}</div>` : ''}
+          </div>
+        </div>
+        ${hasCoords ? `<div id="detail-minimap" class="detail-minimap"></div>` : ''}`
+      : '';
+
   $('detail-body').innerHTML = `
     <div class="${item.thumbnail ? 'detail-hero' : ''}">
-      ${item.thumbnail ? `<img src="${escapeHtml(item.thumbnail)}" alt="" class="detail-thumb" />` : ''}
+      ${item.thumbnail ? `<img src="${escapeHtml(item.thumbnail)}" alt="" class="detail-thumb" onerror="this.style.display='none'" />` : ''}
       <div>
         <h2 class="detail-title" id="detail-title">${escapeHtml(item.title)}</h2>
         ${item.author ? `<p class="muted-text" style="margin:0 0 10px;">Saved from ${escapeHtml(item.author)}</p>` : ''}
-        ${item.notes ? `<p style="margin:0 0 14px;white-space:pre-line;">${escapeHtml(item.notes)}</p>` : ''}
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Original Link ↗</a>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Original Post ↗</a>
           ${
-            cat.mode === 'place' && typeof item.lat === 'number'
+            hasCoords
               ? `<a href="https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Google Maps Directions ↗</a>`
               : ''
           }
         </div>
+        ${item.notes ? `<p style="margin:0;white-space:pre-line;">${escapeHtml(item.notes)}</p>` : ''}
       </div>
     </div>
     ${redditSection}
-    ${modeSection}
+    ${cat.mode === 'place' ? '' : modeSection}
+    ${placeSection}
     <div class="detail-actions-bar">
       <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-detail-delete">Delete</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -777,7 +778,7 @@ function openDetailModal(itemId) {
 
   $('detail-modal-backdrop').classList.remove('hidden');
 
-  if (cat.mode === 'place' && typeof item.lat === 'number') {
+  if (hasCoords) {
     renderDetailMiniMap('detail-minimap', item);
   }
 }
