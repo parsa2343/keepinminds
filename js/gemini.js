@@ -16,6 +16,27 @@ export function setGeminiKey(key) {
   }
 }
 
+export async function testGeminiConnection(overrideKey) {
+  const apiKey = (overrideKey || getGeminiKey() || '').trim();
+  if (!apiKey) {
+    throw new Error('Enter a Gemini API key first.');
+  }
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: 'Reply with only the word: OK' }] }],
+      generationConfig: { maxOutputTokens: 8, temperature: 0 }
+    })
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData?.error?.message || `Gemini API error (${res.status})`);
+  }
+  return true;
+}
+
 export async function analyzeItemWithGemini(item) {
   const apiKey = getGeminiKey();
   if (!apiKey) {

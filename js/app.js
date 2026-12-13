@@ -21,7 +21,7 @@ import {
   geocodeLocation
 } from './parser.js';
 import { initOrRefreshMap, focusMapItem, renderDetailMiniMap } from './map.js';
-import { getGeminiKey, setGeminiKey, analyzeItemWithGemini } from './gemini.js';
+import { getGeminiKey, setGeminiKey, testGeminiConnection, analyzeItemWithGemini } from './gemini.js';
 
 // State
 let currentView = 'library';
@@ -1115,6 +1115,32 @@ function initEvents() {
     updateGeminiStatus();
     showToast(val ? 'Gemini API key saved!' : 'Gemini API key cleared.');
   });
+
+  const runGeminiTest = async (btn, inputEl, statusEl) => {
+    const key = inputEl.value.trim();
+    const prevText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Testing...';
+    statusEl.textContent = 'Testing connection to Gemini...';
+    try {
+      await testGeminiConnection(key);
+      statusEl.textContent = '✓ Connection works! Gemini 2.5 Flash responded.';
+      showToast('Gemini connection works!');
+    } catch (err) {
+      statusEl.textContent = `✕ ${err.message}`;
+      showToast(err.message || 'Gemini test failed.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevText;
+    }
+  };
+
+  $('btn-test-gemini').addEventListener('click', () =>
+    runGeminiTest($('btn-test-gemini'), $('modal-gemini-key'), $('modal-gemini-status'))
+  );
+  $('btn-test-gemini-card').addEventListener('click', () =>
+    runGeminiTest($('btn-test-gemini-card'), $('gemini-api-key-input'), $('gemini-key-status'))
+  );
 
   // Share & Backup controls
   $('btn-copy-shortcut-base').addEventListener('click', async () => {
