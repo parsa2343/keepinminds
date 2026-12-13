@@ -200,26 +200,22 @@ function getCategoryIcon(cat) {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`;
 }
 
-// Card Template (Compact Square Tile)
+// Card Template (Small App-Icon Box)
 function buildCardHTML(item) {
   const cat = getCategoryById(item.categoryId);
   const modeClass = `mode-${cat.mode}`;
   const plat = item.platform || detectPlatform(item.url);
   const priceOrCost = item.price || item.projectCost || '';
+  const iconSvg = getCategoryIcon(cat).replace('width="20" height="20"', 'width="28" height="28"');
 
   return `
     <article class="save-card" data-item-id="${escapeHtml(item.id)}">
-      <div class="tile-top">
-        <span class="tile-icon ${modeClass}" aria-hidden="true">${getCategoryIcon(cat)}</span>
-        <div class="tile-badges">
-          <span class="platform-pill is-${plat}">${platformLabel(plat)}</span>
-          ${priceOrCost ? `<span class="price-pill">${escapeHtml(priceOrCost)}</span>` : ''}
-        </div>
+      <div class="app-icon-box ${modeClass}">
+        ${iconSvg}
+        <span class="app-icon-badge is-${plat}">${platformLabel(plat)}</span>
+        ${priceOrCost ? `<span class="app-icon-price">${escapeHtml(priceOrCost)}</span>` : ''}
       </div>
-      <div class="tile-bottom">
-        <span class="tile-cat-label">${escapeHtml(cat.name)}</span>
-        <h3 class="card-title">${escapeHtml(item.title)}</h3>
-      </div>
+      <h3 class="card-title">${escapeHtml(item.title)}</h3>
     </article>
   `;
 }
@@ -823,7 +819,7 @@ function initEvents() {
   });
 
   // Add buttons
-  $('btn-open-add').addEventListener('click', () => openItemModal());
+  $('btn-open-add')?.addEventListener('click', () => openItemModal());
   $('btn-mobile-add').addEventListener('click', () => openItemModal());
   $('btn-empty-add').addEventListener('click', () => openItemModal());
   $('btn-add-recipe').addEventListener('click', () => openItemModal({ categoryId: 'cooking' }));
@@ -1085,7 +1081,9 @@ function initEvents() {
     $('modal-gemini-key').value = key;
     $('gemini-key-status').textContent = key ? '✓ Connected (stored locally on this device)' : 'Not connected';
     $('modal-gemini-status').textContent = key ? '✓ Connected (stored locally on this device)' : 'Not connected';
-    $('btn-gemini-settings').textContent = key ? '✨ AI Ready' : '✨ Gemini';
+    if ($('btn-gemini-settings')) {
+      $('btn-gemini-settings').textContent = key ? '✨ AI Ready' : '✨ Gemini';
+    }
     $('btn-clear-gemini-key').classList.toggle('hidden', !key);
   };
   updateGeminiStatus();
@@ -1102,7 +1100,7 @@ function initEvents() {
     pendingGeminiCallback = null;
   };
 
-  $('btn-gemini-settings').addEventListener('click', () => window.openGeminiModal());
+  $('btn-gemini-settings')?.addEventListener('click', () => window.openGeminiModal());
   $('btn-close-gemini-modal').addEventListener('click', closeGeminiModal);
   $('btn-cancel-gemini-modal').addEventListener('click', closeGeminiModal);
   $('gemini-modal-backdrop').addEventListener('click', (e) => {
