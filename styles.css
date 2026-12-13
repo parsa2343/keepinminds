@@ -40,12 +40,16 @@
 html, body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  touch-action: manipulation;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
 
 .hidden {
@@ -303,19 +307,21 @@ html, body {
   padding: 5px;
   border-radius: 10px;
   box-shadow: var(--shadow-sm);
-  min-width: min(100%, 420px);
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
 }
 
 .quick-url-input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   padding: 7px 10px;
   font-family: var(--font-sans);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   color: var(--ink);
   outline: none;
-  min-width: 180px;
 }
 
 /* Controls Bar */
@@ -1160,6 +1166,26 @@ html, body {
 }
 
 @media (max-width: 720px) {
+  input,
+  select,
+  textarea,
+  .quick-url-input,
+  .search-input,
+  .select-input,
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 16px !important;
+  }
+  .input-with-btn input {
+    min-width: 0;
+    flex: 1;
+  }
+  .search-wrap,
+  .search-input {
+    width: 100%;
+    min-width: 0;
+  }
   .desktop-nav {
     display: none;
   }
