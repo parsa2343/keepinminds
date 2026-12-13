@@ -1,7 +1,7 @@
 // Gemini API integration (client-side using user's own Google AI Studio API key)
 
 const GEMINI_KEY_STORAGE = 'keepinminds_gemini_key_v1';
-const GEMINI_MODEL = 'gemini-2.5-flash-lite';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 export function getGeminiKey() {
   return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
@@ -29,8 +29,7 @@ export async function testGeminiConnection(overrideKey) {
       contents: [{ parts: [{ text: 'OK' }] }],
       generationConfig: {
         maxOutputTokens: 4,
-        temperature: 0,
-        thinkingConfig: { thinkingBudget: 0 }
+        temperature: 0
       }
     })
   });
@@ -74,7 +73,6 @@ JSON keys (use [] or "" if N/A):
       generationConfig: {
         temperature: 0.3,
         maxOutputTokens: 512,
-        thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: 'application/json'
       }
     })

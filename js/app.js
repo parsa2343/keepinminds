@@ -1124,7 +1124,7 @@ function initEvents() {
     statusEl.textContent = 'Testing connection to Gemini...';
     try {
       await testGeminiConnection(key);
-      statusEl.textContent = '✓ Connection works! Gemini 2.5 Flash-Lite responded.';
+      statusEl.textContent = '✓ Connection works! Gemini 3.5 Flash-Lite responded.';
       showToast('Gemini connection works!');
     } catch (err) {
       statusEl.textContent = `✕ ${err.message}`;
