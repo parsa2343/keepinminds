@@ -7,6 +7,13 @@ import {
   deleteItem,
   clearSampleItems,
   toggleItemCheck,
+  toggleStepDone,
+  addStepComment,
+  deleteStepComment,
+  addStepPhoto,
+  deleteStepPhoto,
+  addResultPhoto,
+  deleteResultPhoto,
   exportLibraryJSON,
   importLibraryJSON
 } from './store.js';
@@ -535,6 +542,163 @@ async function runAutoFill() {
         : 'Link parsed! Paste any caption below to auto-separate instructions.';
 }
 
+function compressImageFile(file, maxDim = 900, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function formatShortTime(ts) {
+  if (!ts) return '';
+  return new Date(ts).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  });
+}
+
+function renderProgressTrackerHTML(item, cat) {
+  const matList = cat.mode === 'recipe' ? item.ingredients || [] : item.materials || [];
+  const matTotal = matList.length;
+  const matDone = matList.filter((m) => m.checked).length;
+
+  const stepsList = item.steps || [];
+  const stepTotal = stepsList.length;
+  const stepDone = stepsList.filter((_, idx) => item.stepLogs?.[idx]?.done).length;
+
+  const total = matTotal + stepTotal;
+  if (!total) return '';
+  const done = matDone + stepDone;
+  const pct = Math.round((done / total) * 100);
+
+  return `
+    <div class="progress-tracker-box" id="detail-progress-box">
+      <div class="progress-tracker-head">
+        <span>Project Progress</span>
+        <span class="progress-pct">${pct}% (${done}/${total})</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="progress-breakdown">
+        ${matTotal ? `<span>${cat.mode === 'recipe' ? 'Ingredients' : 'Materials'}: ${matDone}/${matTotal}</span>` : ''}
+        ${stepTotal ? `<span>Steps: ${stepDone}/${stepTotal}</span>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderStepsTrackerHTML(item) {
+  const steps = item.steps || [];
+  if (!steps.length) return '';
+
+  const cards = steps
+    .map((stepText, idx) => {
+      const log = item.stepLogs?.[idx] || { done: false, notes: [], photos: [] };
+      const notesHTML = (log.notes || [])
+        .map(
+          (n, nIdx) => `
+        <div class="step-comment-item">
+          <div>
+            <span>${escapeHtml(n.text)}</span>
+            <span class="step-comment-time">${formatShortTime(n.timestamp)}</span>
+          </div>
+          <button type="button" class="step-comment-del" data-del-comment="${idx}:${nIdx}" title="Remove note">&times;</button>
+        </div>
+      `
+        )
+        .join('');
+
+      const photosHTML = (log.photos || [])
+        .map(
+          (src, pIdx) => `
+        <div class="photo-thumb-wrap">
+          <img src="${src}" alt="Step ${idx + 1} photo" class="zoomable-photo" />
+          <button type="button" class="photo-del-btn" data-del-step-photo="${idx}:${pIdx}" title="Remove photo">&times;</button>
+        </div>
+      `
+        )
+        .join('');
+
+      return `
+        <div class="step-tracker-card ${log.done ? 'is-done' : ''}" data-step-idx="${idx}">
+          <label class="step-tracker-header">
+            <input type="checkbox" data-step-done="${idx}" ${log.done ? 'checked' : ''} />
+            <span class="step-tracker-text"><strong>${idx + 1}.</strong> ${escapeHtml(stepText)}</span>
+          </label>
+          ${notesHTML ? `<div class="step-comments-list">${notesHTML}</div>` : ''}
+          ${photosHTML ? `<div class="photo-strip-grid">${photosHTML}</div>` : ''}
+          <div class="step-controls-row">
+            <input type="text" class="step-comment-input" data-step-input="${idx}" placeholder="Note what you did differently..." />
+            <button type="button" class="btn btn-secondary btn-sm" data-add-comment="${idx}">Add Note</button>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+              + Photo
+              <input type="file" accept="image/*" class="sr-only" data-step-photo="${idx}" />
+            </label>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="checklist-box">
+      <h3>Step-by-Step Guide &amp; Log</h3>
+      <div class="steps-tracker-list">${cards}</div>
+    </div>
+  `;
+}
+
+function renderResultsGalleryHTML(item) {
+  const photos = item.resultPhotos || [];
+  const thumbs = photos
+    .map(
+      (p, idx) => `
+    <div class="photo-thumb-wrap">
+      <img src="${p.dataUrl}" alt="Final result photo ${idx + 1}" class="zoomable-photo" />
+      <button type="button" class="photo-del-btn" data-del-result-photo="${idx}" title="Remove photo">&times;</button>
+    </div>
+  `
+    )
+    .join('');
+
+  return `
+    <div class="checklist-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <h3 style="margin:0;">Final Results</h3>
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          + Upload Result Photo
+          <input type="file" accept="image/*" class="sr-only" id="input-result-photo" />
+        </label>
+      </div>
+      ${
+        thumbs
+          ? `<div class="result-photos-grid">${thumbs}</div>`
+          : `<p class="muted-text" style="margin:0;font-size:0.84rem;">Upload photos of your finished project or dish here.</p>`
+      }
+    </div>
+  `;
+}
+
 // Detail Modal
 function openDetailModal(itemId) {
   const item = getItems().find((i) => i.id === itemId);
@@ -550,6 +714,9 @@ function openDetailModal(itemId) {
   `;
 
   let modeSection = '';
+  const progressHTML = renderProgressTrackerHTML(item, cat);
+  const stepsTrackerHTML = renderStepsTrackerHTML(item);
+
   if (cat.mode === 'recipe') {
     const ingredientsHTML = (item.ingredients || [])
       .map(
@@ -563,7 +730,6 @@ function openDetailModal(itemId) {
     `
       )
       .join('');
-    const stepsHTML = (item.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('');
 
     modeSection = `
       ${
@@ -574,6 +740,7 @@ function openDetailModal(itemId) {
             </div>`
           : ''
       }
+      ${progressHTML}
       ${
         ingredientsHTML
           ? `<div class="checklist-box">
@@ -582,14 +749,8 @@ function openDetailModal(itemId) {
             </div>`
           : ''
       }
-      ${
-        stepsHTML
-          ? `<div class="checklist-box">
-              <h3>Steps</h3>
-              <ol class="steps-list">${stepsHTML}</ol>
-            </div>`
-          : ''
-      }
+      ${stepsTrackerHTML}
+      ${renderResultsGalleryHTML(item)}
     `;
   } else if (cat.mode === 'place') {
     const hasCoords = typeof item.lat === 'number' && !Number.isNaN(item.lat);
@@ -617,8 +778,8 @@ function openDetailModal(itemId) {
     `
       )
       .join('');
-    const stepsHTML = (item.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('');
     modeSection = `
+      ${progressHTML}
       ${
         materialsHTML
           ? `<div class="checklist-box">
@@ -627,22 +788,14 @@ function openDetailModal(itemId) {
             </div>`
           : ''
       }
-      ${
-        stepsHTML
-          ? `<div class="checklist-box">
-              <h3>Step-by-Step Guide</h3>
-              <ol class="steps-list">${stepsHTML}</ol>
-            </div>`
-          : ''
-      }
+      ${stepsTrackerHTML}
+      ${renderResultsGalleryHTML(item)}
     `;
-  } else if (item.steps && item.steps.length) {
-    const stepsHTML = item.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('');
+  } else {
     modeSection = `
-      <div class="checklist-box">
-        <h3>Step-by-Step Guide</h3>
-        <ol class="steps-list">${stepsHTML}</ol>
-      </div>
+      ${progressHTML}
+      ${stepsTrackerHTML}
+      ${item.steps?.length || item.resultPhotos?.length ? renderResultsGalleryHTML(item) : ''}
     `;
   }
 
@@ -711,12 +864,117 @@ function openDetailModal(itemId) {
     </div>
   `;
 
-  // Checklist persistence
+  // Checklist persistence + live progress update
   $('detail-body')
     .querySelectorAll('input[data-check-field]')
     .forEach((cb) => {
       cb.addEventListener('change', () => {
         toggleItemCheck(item.id, cb.dataset.checkField, parseInt(cb.dataset.checkIdx, 10));
+        openDetailModal(item.id);
+      });
+    });
+
+  // Step completion checkboxes
+  $('detail-body')
+    .querySelectorAll('input[data-step-done]')
+    .forEach((cb) => {
+      cb.addEventListener('change', () => {
+        toggleStepDone(item.id, parseInt(cb.dataset.stepDone, 10));
+        openDetailModal(item.id);
+      });
+    });
+
+  // Step comments
+  $('detail-body')
+    .querySelectorAll('button[data-add-comment]')
+    .forEach((btn) => {
+      const idx = parseInt(btn.dataset.addComment, 10);
+      const input = $('detail-body').querySelector(`input[data-step-input="${idx}"]`);
+      const submitNote = () => {
+        if (!input?.value.trim()) return;
+        addStepComment(item.id, idx, input.value);
+        openDetailModal(item.id);
+        showToast('Step note saved!');
+      };
+      btn.addEventListener('click', submitNote);
+      input?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitNote();
+        }
+      });
+    });
+
+  $('detail-body')
+    .querySelectorAll('button[data-del-comment]')
+    .forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [sIdx, nIdx] = btn.dataset.delComment.split(':').map(Number);
+        deleteStepComment(item.id, sIdx, nIdx);
+        openDetailModal(item.id);
+      });
+    });
+
+  // Step photos
+  $('detail-body')
+    .querySelectorAll('input[data-step-photo]')
+    .forEach((input) => {
+      input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageFile(file);
+          addStepPhoto(item.id, parseInt(input.dataset.stepPhoto, 10), dataUrl);
+          openDetailModal(item.id);
+          showToast('Step photo added!');
+        } catch {
+          showToast('Could not save photo — storage may be full.');
+        }
+      });
+    });
+
+  $('detail-body')
+    .querySelectorAll('button[data-del-step-photo]')
+    .forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [sIdx, pIdx] = btn.dataset.delStepPhoto.split(':').map(Number);
+        deleteStepPhoto(item.id, sIdx, pIdx);
+        openDetailModal(item.id);
+      });
+    });
+
+  // Final result photos
+  $('input-result-photo')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file);
+      addResultPhoto(item.id, dataUrl);
+      openDetailModal(item.id);
+      showToast('Result photo added!');
+    } catch {
+      showToast('Could not save photo — storage may be full.');
+    }
+  });
+
+  $('detail-body')
+    .querySelectorAll('button[data-del-result-photo]')
+    .forEach((btn) => {
+      btn.addEventListener('click', () => {
+        deleteResultPhoto(item.id, parseInt(btn.dataset.delResultPhoto, 10));
+        openDetailModal(item.id);
+      });
+    });
+
+  // Tap any uploaded photo to view full-size
+  $('detail-body')
+    .querySelectorAll('img.zoomable-photo')
+    .forEach((img) => {
+      img.addEventListener('click', () => {
+        const win = window.open();
+        if (win) {
+          win.document.write(`<img src="${img.src}" style="max-width:100%;height:auto;display:block;margin:auto;" />`);
+        }
       });
     });
 

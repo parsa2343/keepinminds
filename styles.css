@@ -1073,6 +1073,209 @@ html, body {
   font-size: 0.92rem;
 }
 
+/* Progress Tracker */
+.progress-tracker-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-tracker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.progress-pct {
+  font-family: var(--font-mono);
+  color: var(--sage);
+  font-size: 0.84rem;
+}
+
+.progress-bar-track {
+  width: 100%;
+  height: 8px;
+  background: var(--surface-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--sage);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.progress-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+/* Interactive Step Cards */
+.steps-tracker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-tracker-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-tracker-card.is-done {
+  background: var(--surface-subtle);
+}
+
+.step-tracker-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+
+.step-tracker-card.is-done .step-tracker-text {
+  text-decoration: line-through;
+  color: var(--ink-faint);
+}
+
+.step-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-left: 24px;
+}
+
+.step-comment-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg);
+  border-left: 2px solid var(--accent);
+  padding: 5px 8px;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.82rem;
+}
+
+.step-comment-time {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-faint);
+  display: block;
+}
+
+.step-comment-del {
+  border: none;
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.step-comment-del:hover {
+  color: #B43C2E;
+}
+
+.step-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 24px;
+  flex-wrap: wrap;
+}
+
+.step-comment-input {
+  flex: 1;
+  min-width: 140px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.step-comment-input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.photo-strip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.result-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+.photo-thumb-wrap {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  width: 74px;
+  height: 74px;
+}
+
+.result-photos-grid .photo-thumb-wrap {
+  width: 100%;
+  height: 110px;
+}
+
+.photo-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  cursor: pointer;
+}
+
+.photo-del-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(28, 25, 23, 0.78);
+  color: #FFFFFF;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .detail-minimap {
   height: 210px;
   border-radius: var(--radius-md);

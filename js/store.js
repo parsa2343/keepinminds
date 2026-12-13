@@ -207,6 +207,85 @@ export function toggleItemCheck(itemId, listField, index) {
   return item;
 }
 
+function ensureStepLog(item, stepIndex) {
+  if (!item.stepLogs || typeof item.stepLogs !== 'object') item.stepLogs = {};
+  if (!item.stepLogs[stepIndex]) {
+    item.stepLogs[stepIndex] = { done: false, notes: [], photos: [] };
+  }
+  if (!Array.isArray(item.stepLogs[stepIndex].notes)) item.stepLogs[stepIndex].notes = [];
+  if (!Array.isArray(item.stepLogs[stepIndex].photos)) item.stepLogs[stepIndex].photos = [];
+  return item.stepLogs[stepIndex];
+}
+
+export function toggleStepDone(itemId, stepIndex) {
+  const items = getItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item) return null;
+  const log = ensureStepLog(item, stepIndex);
+  log.done = !log.done;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  return item;
+}
+
+export function addStepComment(itemId, stepIndex, text) {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return null;
+  const items = getItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item) return null;
+  const log = ensureStepLog(item, stepIndex);
+  log.notes.push({ text: trimmed, timestamp: Date.now() });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  return item;
+}
+
+export function deleteStepComment(itemId, stepIndex, noteIndex) {
+  const items = getItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item || !item.stepLogs?.[stepIndex]?.notes) return null;
+  item.stepLogs[stepIndex].notes.splice(noteIndex, 1);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  return item;
+}
+
+export function addStepPhoto(itemId, stepIndex, dataUrl) {
+  const items = getItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item || !dataUrl) return null;
+  const log = ensureStepLog(item, stepIndex);
+  log.photos.push(dataUrl);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  return item;
+}
+
+export function deleteStepPhoto(itemId, stepIndex, photoIndex) {
+  const items = getItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item || !item.stepLogs?.[stepIndex]?.photos) return null;
+  item.stepLogs[stepIndex].photos.splice(photoIndex, 1);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  return item;
+}
+
+export function addResultPhoto(itemId, dataUrl, caption = '') {
+  const items = getItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item || !dataUrl) return null;
+  if (!Array.isArray(item.resultPhotos)) item.resultPhotos = [];
+  item.resultPhotos.push({ dataUrl, caption: caption.trim(), timestamp: Date.now() });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  return item;
+}
+
+export function deleteResultPhoto(itemId, photoIndex) {
+  const items = getItems();
+  const item = items.find((i) => i.id === itemId);
+  if (!item || !Array.isArray(item.resultPhotos)) return null;
+  item.resultPhotos.splice(photoIndex, 1);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  return item;
+}
+
 export function exportLibraryJSON() {
   return JSON.stringify(
     {
