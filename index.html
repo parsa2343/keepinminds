@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KeepInMinds — Save TikTok &amp; Instagram Links, Recipes &amp; Places</title>
+  <meta name="description" content="Save and organize TikTok and Instagram videos by category — interactive maps with prices and locations for in-person spots, step-by-step recipes for cooking, and project checklists for woodworking and art." />
+  <meta name="theme-color" content="#C2593F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="KeepInMinds" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <!-- Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <a href="#library" class="brand" id="brand-home" aria-label="KeepInMinds Home">
+          <img src="./icons/icon-192.png" alt="" class="brand-icon" width="32" height="32" />
+          <span class="brand-name">KeepInMinds</span>
+        </a>
+
+        <nav class="desktop-nav" aria-label="Primary">
+          <button type="button" class="nav-tab is-active" data-view="library" id="nav-library">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Library</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="map" id="nav-map">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Places Map</span>
+            <span class="nav-badge" id="map-count-badge">0</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="recipes" id="nav-recipes">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+            <span>Recipes</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="share" id="nav-share">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span>Install &amp; Share</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-install-app" title="Download / Install App">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Install</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-open-add">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Save Link</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- VIEW 1: LIBRARY -->
+      <section class="view is-active" id="view-library" aria-labelledby="library-heading">
+        <div class="view-header">
+          <div>
+            <h1 class="page-title" id="library-heading">Your Saved Mindspace</h1>
+            <p class="page-subtitle">TikTok &amp; Instagram finds organized into recipes, places on the map, and hands-on projects.</p>
+          </div>
+          <div class="quick-paste-bar">
+            <input type="url" id="quick-url-input" class="quick-url-input" placeholder="Paste a TikTok or Instagram link..." aria-label="Paste TikTok or Instagram link" />
+            <button type="button" class="btn btn-secondary" id="btn-quick-paste">Paste &amp; Add</button>
+          </div>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="controls-bar">
+          <div class="category-pills" id="category-pills" role="tablist" aria-label="Filter by category">
+            <!-- Rendered dynamically -->
+          </div>
+          <div class="search-sort-group">
+            <div class="search-wrap">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="search-input" class="search-input" placeholder="Search saves, ingredients, places..." aria-label="Search saved items" />
+            </div>
+            <select id="platform-filter" class="select-input" aria-label="Filter by platform">
+              <option value="all">All Platforms</option>
+              <option value="tiktok">TikTok</option>
+              <option value="instagram">Instagram</option>
+              <option value="other">Other Links</option>
+            </select>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-manage-categories" title="Add custom category">+ Category</button>
+          </div>
+        </div>
+
+        <!-- Sample Banner (shown if sample items exist) -->
+        <div class="sample-banner hidden" id="sample-banner">
+          <div class="sample-banner-text">
+            <strong>Starter Examples Loaded</strong> — Explore how recipes, map pins, woodworking, and art projects look. Clear them anytime.
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-samples">Clear Examples</button>
+        </div>
+
+        <!-- Cards Grid -->
+        <div class="cards-grid" id="cards-grid">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <div class="empty-state hidden" id="library-empty">
+          <div class="empty-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          </div>
+          <h2>Nothing saved here yet</h2>
+          <p>Paste a TikTok or Instagram link, or share directly from the app to start building your collection.</p>
+          <button type="button" class="btn btn-primary" id="btn-empty-add">Save Your First Link</button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PLACES MAP -->
+      <section class="view" id="view-map" aria-labelledby="map-heading">
+        <div class="map-view-layout">
+          <aside class="map-sidebar">
+            <div class="map-sidebar-header">
+              <div>
+                <h2 class="section-title" id="map-heading">In-Person Places</h2>
+                <p class="muted-text" id="map-places-summary">0 pinned spots</p>
+              </div>
+              <select id="map-category-filter" class="select-input select-sm" aria-label="Filter map by category">
+                <option value="all">All Places</option>
+              </select>
+            </div>
+            <div class="map-places-list" id="map-places-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </aside>
+          <div class="map-canvas-wrap">
+            <div id="places-map" class="places-map" role="region" aria-label="Interactive map of saved places"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: RECIPES -->
+      <section class="view" id="view-recipes" aria-labelledby="recipes-heading">
+        <div class="view-header">
+          <div>
+            <h2 class="page-title" id="recipes-heading">Saved Recipes</h2>
+            <p class="page-subtitle">Tap any dish to check off ingredients while you shop or cook.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btn-add-recipe">+ Add Recipe Link</button>
+        </div>
+        <div class="cards-grid" id="recipes-grid">
+          <!-- Rendered dynamically -->
+        </div>
+        <div class="empty-state hidden" id="recipes-empty">
+          <h2>No recipes saved yet</h2>
+          <p>Save a TikTok or Instagram cooking video and choose the <strong>Cooking &amp; Food</strong> category to see ingredients and steps here.</p>
+        </div>
+      </section>
+
+      <!-- VIEW 4: INSTALL & SHARE SETUP -->
+      <section class="view" id="view-share" aria-labelledby="share-heading">
+        <div class="view-header">
+          <div>
+            <h2 class="page-title" id="share-heading">Download &amp; Direct Share Setup</h2>
+            <p class="page-subtitle">Install KeepInMinds as an app on your phone or computer and send links straight from TikTok &amp; Instagram.</p>
+          </div>
+        </div>
+
+        <div class="setup-grid">
+          <!-- Card 1: Install / Download -->
+          <article class="setup-card">
+            <div class="setup-card-head">
+              <span class="setup-step">01</span>
+              <h3>Download / Install App</h3>
+            </div>
+            <p>KeepInMinds is a Progressive Web App (PWA). Installing it adds an icon to your home screen or desktop, enables offline access, and unlocks direct sharing.</p>
+            <div class="setup-actions" id="install-status-box">
+              <button type="button" class="btn btn-primary hidden" id="btn-install-card">Install KeepInMinds Now</button>
+              <div class="info-callout" id="install-manual-hint">
+                <strong>Android / Chrome / Edge:</strong> Tap the browser menu (⋮) and choose <strong>Install App</strong> or <strong>Add to Home screen</strong>.<br/>
+                <strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> icon (□↑) at the bottom and tap <strong>Add to Home Screen</strong>.
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2: Android Direct Share -->
+          <article class="setup-card">
+            <div class="setup-card-head">
+              <span class="setup-step">02</span>
+              <h3>Android: Share Directly from TikTok &amp; Instagram</h3>
+            </div>
+            <p>Once installed on Android (via Chrome or Edge), KeepInMinds automatically registers with your phone's native Share Sheet:</p>
+            <ol class="setup-list">
+              <li>Open any video in <strong>TikTok</strong> or <strong>Instagram</strong>.</li>
+              <li>Tap the <strong>Share</strong> button, then tap <strong>More</strong> (or scroll the app row).</li>
+              <li>Select <strong>KeepInMinds</strong> — the app opens with the link, caption, and category pre-filled.</li>
+            </ol>
+          </article>
+
+          <!-- Card 3: iOS Apple Shortcut -->
+          <article class="setup-card">
+            <div class="setup-card-head">
+              <span class="setup-step">03</span>
+              <h3>iPhone / iPad: 1-Tap Share Shortcut</h3>
+            </div>
+            <p>Apple doesn't let installed web apps appear in the iOS Share Sheet automatically, so use a 30-second Apple Shortcut instead:</p>
+            <ol class="setup-list">
+              <li>Open the <strong>Shortcuts</strong> app and tap <strong>+</strong>.</li>
+              <li>Tap <strong>Add Action</strong> → search <strong>URL</strong>, and set it to:<br/>
+                <code class="share-endpoint-code" id="ios-shortcut-url">https://parsa2343.github.io/keepinminds/?url=</code> (append <em>Shortcut Input</em>).</li>
+              <li>Add action <strong>Open URLs</strong>, then tap the shortcut title → <strong>Show in Share Sheet</strong> (accept URLs &amp; Text).</li>
+            </ol>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-shortcut-base">Copy App Share Base URL</button>
+          </article>
+
+          <!-- Card 4: Data & Backup -->
+          <article class="setup-card">
+            <div class="setup-card-head">
+              <span class="setup-step">04</span>
+              <h3>Your Data &amp; Backups</h3>
+            </div>
+            <p>Everything you save is stored privately on your device in your browser storage. Export a JSON backup anytime or move your library to another device.</p>
+            <div class="setup-actions-row">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json">Export Backup (.json)</button>
+              <label class="btn btn-ghost btn-sm" for="import-json-input">Import Backup
+                <input type="file" id="import-json-input" accept="application/json" class="sr-only" />
+              </label>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button type="button" class="mobile-nav-btn is-active" data-view="library">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Library</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-view="map">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Map</span>
+      </button>
+      <button type="button" class="mobile-nav-add" id="btn-mobile-add" aria-label="Save new link">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-view="recipes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        <span>Recipes</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-view="share">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <span>Share</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ADD / EDIT ITEM MODAL -->
+  <div class="modal-backdrop hidden" id="item-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="item-modal-title">Save Link to KeepInMinds</h2>
+        <button type="button" class="icon-btn" id="btn-close-item-modal" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="item-form" class="modal-body">
+        <input type="hidden" id="field-id" />
+
+        <div class="form-group">
+          <label for="field-url">TikTok, Instagram, or Video Link</label>
+          <div class="input-with-btn">
+            <input type="url" id="field-url" placeholder="https://www.tiktok.com/@... or https://www.instagram.com/reel/..." required />
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-fetch-meta">Auto-Fill</button>
+          </div>
+          <span class="field-hint" id="meta-status">Paste a link and tap Auto-Fill to fetch TikTok details &amp; detect category.</span>
+        </div>
+
+        <div class="preview-strip hidden" id="form-preview-strip">
+          <img id="form-preview-thumb" src="" alt="" />
+          <div class="preview-strip-meta">
+            <span class="platform-pill" id="form-preview-platform">TikTok</span>
+            <span id="form-preview-author" class="muted-text"></span>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="field-title">Title</label>
+            <input type="text" id="field-title" placeholder="e.g., Crispy Chili Oil Noodles or Oak Coffee Table" required />
+          </div>
+          <div class="form-group">
+            <label for="field-category">Category</label>
+            <select id="field-category" required>
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="field-notes">Caption / Notes</label>
+          <textarea id="field-notes" rows="2" placeholder="Paste the video caption or your own notes..."></textarea>
+        </div>
+
+        <!-- IN-PERSON / MAP FIELDS -->
+        <fieldset class="conditional-fieldset hidden" id="fieldset-place">
+          <legend>Location &amp; Price (Pinned on Map)</legend>
+          <div class="form-group">
+            <label for="field-location-search">Search Place or Address</label>
+            <div class="input-with-btn">
+              <input type="text" id="field-location-search" placeholder="e.g., Granville Island Market, Vancouver" />
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-geocode">Find Pin</button>
+            </div>
+            <div class="geocode-results hidden" id="geocode-results"></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="field-location-name">Display Location</label>
+              <input type="text" id="field-location-name" placeholder="Neighborhood or venue name" />
+            </div>
+            <div class="form-group">
+              <label for="field-price">Price / Cost</label>
+              <input type="text" id="field-price" placeholder="e.g., $18, $25–40, Free" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="field-lat">Latitude</label>
+              <input type="number" step="any" id="field-lat" placeholder="49.2712" />
+            </div>
+            <div class="form-group">
+              <label for="field-lng">Longitude</label>
+              <input type="number" step="any" id="field-lng" placeholder="-123.1340" />
+            </div>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="field-visited" />
+            <span>I've already visited this place</span>
+          </label>
+        </fieldset>
+
+        <!-- RECIPE FIELDS -->
+        <fieldset class="conditional-fieldset hidden" id="fieldset-recipe">
+          <legend>Recipe Details</legend>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="field-prep-time">Time</label>
+              <input type="text" id="field-prep-time" placeholder="e.g., 25 mins" />
+            </div>
+            <div class="form-group">
+              <label for="field-servings">Servings</label>
+              <input type="text" id="field-servings" placeholder="e.g., 2–4 servings" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="field-ingredients">Ingredients (one per line)</label>
+            <textarea id="field-ingredients" rows="4" placeholder="2 tbsp chili crisp&#10;200g ramen noodles&#10;2 cloves garlic, minced"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="field-steps">Steps (one per line)</label>
+            <textarea id="field-steps" rows="4" placeholder="Boil noodles for 4 minutes.&#10;Sizzle garlic and scallions in hot oil.&#10;Toss together and serve."></textarea>
+          </div>
+        </fieldset>
+
+        <!-- PROJECT FIELDS (Woodworking, Art, DIY) -->
+        <fieldset class="conditional-fieldset hidden" id="fieldset-project">
+          <legend>Project Materials &amp; Status</legend>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="field-project-status">Status</label>
+              <select id="field-project-status">
+                <option value="idea">Idea / Saved</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="field-project-cost">Est. Cost / Budget</label>
+              <input type="text" id="field-project-cost" placeholder="e.g., ~$45" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="field-materials">Tools &amp; Materials (one per line)</label>
+            <textarea id="field-materials" rows="4" placeholder="White oak 1x6 boards&#10;Wood glue &amp; clamps&#10;120/220 grit sandpaper"></textarea>
+          </div>
+        </fieldset>
+
+        <input type="hidden" id="field-thumbnail" />
+        <input type="hidden" id="field-author" />
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-item">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-item">Save to KeepInMinds</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DETAIL VIEW MODAL -->
+  <div class="modal-backdrop hidden" id="detail-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal-panel modal-panel-lg">
+      <div class="modal-header">
+        <div class="detail-header-badges" id="detail-badges"></div>
+        <button type="button" class="icon-btn" id="btn-close-detail" aria-label="Close details">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="detail-body">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOM CATEGORY MODAL -->
+  <div class="modal-backdrop hidden" id="cat-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+    <div class="modal-panel modal-panel-sm">
+      <div class="modal-header">
+        <h2 id="cat-modal-title">New Category</h2>
+        <button type="button" class="icon-btn" id="btn-close-cat" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="cat-form" class="modal-body">
+        <div class="form-group">
+          <label for="cat-name">Category Name</label>
+          <input type="text" id="cat-name" placeholder="e.g., Pottery, Coffee Shops, Gardening" required />
+        </div>
+        <div class="form-group">
+          <label for="cat-mode">Category Type</label>
+          <select id="cat-mode">
+            <option value="project">Project / Checklist (Tools, Materials, Steps)</option>
+            <option value="place">In-Person / Map Pin (Location &amp; Price)</option>
+            <option value="recipe">Food / Recipe (Ingredients &amp; Steps)</option>
+            <option value="note">General Bookmark</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-cat">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
