@@ -14,6 +14,8 @@ import {
   deleteStepPhoto,
   addResultPhoto,
   deleteResultPhoto,
+  getSyncSnapshot,
+  applySyncSnapshot,
   exportLibraryJSON,
   importLibraryJSON
 } from './store.js';
@@ -29,6 +31,15 @@ import {
 } from './parser.js';
 import { initOrRefreshMap, focusMapItem, renderDetailMiniMap } from './map.js';
 import { getGeminiKey, setGeminiKey, testGeminiConnection, analyzeItemWithGemini } from './gemini.js';
+import {
+  getSyncToken,
+  setSyncToken,
+  setSyncGistId,
+  getLastSyncAt,
+  isSyncConfigured,
+  pullAndMergeSync,
+  pushSyncState
+} from './sync.js';
 
 // State
 let currentView = 'library';
@@ -1439,6 +1450,85 @@ function initEvents() {
     runGeminiTest($('btn-test-gemini-card'), $('gemini-api-key-input'), $('gemini-key-status'))
   );
 
+  // Automatic Cross-Device Sync (Secret GitHub Gist)
+  let syncTimer = null;
+  let lastFocusSync = 0;
+
+  const updateSyncStatus = (msgOverride = '') => {
+    const token = getSyncToken();
+    $('sync-token-input').value = token;
+    $('btn-sync-now').classList.toggle('hidden', !token);
+    $('btn-disconnect-sync').classList.toggle('hidden', !token);
+    if (msgOverride) {
+      $('sync-status-text').textContent = msgOverride;
+      return;
+    }
+    if (!token) {
+      $('sync-status-text').textContent = 'Not connected — local device only';
+    } else {
+      const last = getLastSyncAt();
+      $('sync-status-text').textContent = last
+        ? `✓ Connected · Last synced ${formatShortTime(last)}`
+        : '✓ Connected';
+    }
+  };
+  updateSyncStatus();
+
+  const runSyncPull = async ({ silent = true } = {}) => {
+    if (!isSyncConfigured()) return;
+    try {
+      updateSyncStatus('Syncing...');
+      await pullAndMergeSync(getSyncSnapshot, applySyncSnapshot);
+      refreshAllViews();
+      updateSyncStatus();
+      if (!silent) showToast('Synced with your Secret Gist!');
+    } catch (err) {
+      updateSyncStatus(`✕ Sync error: ${err.message}`);
+      if (!silent) showToast(err.message || 'Sync failed.');
+    }
+  };
+
+  window.addEventListener('keepinminds:changed', () => {
+    if (!isSyncConfigured()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      try {
+        updateSyncStatus('Syncing changes...');
+        await pushSyncState(getSyncSnapshot());
+        updateSyncStatus();
+      } catch (err) {
+        updateSyncStatus(`✕ Sync error: ${err.message}`);
+      }
+    }, 1200);
+  });
+
+  window.addEventListener('focus', () => {
+    if (!isSyncConfigured()) return;
+    if (Date.now() - lastFocusSync > 30000) {
+      lastFocusSync = Date.now();
+      runSyncPull({ silent: true });
+    }
+  });
+
+  $('btn-connect-sync').addEventListener('click', async () => {
+    const val = $('sync-token-input').value.trim();
+    if (!val) {
+      showToast('Paste a GitHub token with gist scope first.');
+      return;
+    }
+    setSyncToken(val);
+    await runSyncPull({ silent: false });
+  });
+
+  $('btn-sync-now').addEventListener('click', () => runSyncPull({ silent: false }));
+
+  $('btn-disconnect-sync').addEventListener('click', () => {
+    setSyncToken('');
+    setSyncGistId('');
+    updateSyncStatus();
+    showToast('Disconnected automatic sync.');
+  });
+
   // Share & Backup controls
   $('btn-copy-shortcut-base').addEventListener('click', async () => {
     const baseUrl = window.location.origin + window.location.pathname + '?url=';
@@ -1468,6 +1558,8 @@ function initEvents() {
     }
     e.target.value = '';
   });
+
+  window._runInitialSync = () => runSyncPull({ silent: true });
 }
 
 // Boot
@@ -1476,4 +1568,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initEvents();
   refreshAllViews();
   checkIncomingShare();
+  window._runInitialSync?.();
 });

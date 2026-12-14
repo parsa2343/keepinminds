@@ -248,6 +248,27 @@
               <span class="field-hint" id="gemini-key-status">Not connected</span>
             </div>
           </article>
+
+          <!-- Card 6: Automatic Cross-Device Sync -->
+          <article class="setup-card">
+            <div class="setup-card-head">
+              <span class="setup-step">06</span>
+              <h3>Automatic Sync (Phone &harr; PC)</h3>
+            </div>
+            <p>Sync your saved links, progress, and photos automatically across devices using a <strong>Secret GitHub Gist</strong>. Create a <a href="https://github.com/settings/tokens/new?scopes=gist&description=KeepInMinds+Sync" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">GitHub Token (gist scope only)</a> and paste the same token on your phone and PC.</p>
+            <div class="form-group">
+              <label for="sync-token-input">GitHub Token (gist scope)</label>
+              <div class="input-with-btn">
+                <input type="password" id="sync-token-input" placeholder="ghp_... or github_pat_..." autocomplete="off" />
+                <button type="button" class="btn btn-primary btn-sm" id="btn-connect-sync">Connect &amp; Sync</button>
+              </div>
+              <span class="field-hint" id="sync-status-text">Not connected — local device only</span>
+            </div>
+            <div class="setup-actions-row">
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-sync-now">Sync Now</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="btn-disconnect-sync">Disconnect</button>
+            </div>
+          </article>
         </div>
       </section>
     </main>

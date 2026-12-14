@@ -1,5 +1,10 @@
 const STORAGE_KEY = 'keepinminds_items_v1';
 const CATEGORIES_KEY = 'keepinminds_categories_v1';
+const DELETED_KEY = 'keepinminds_deleted_v1';
+
+function notifyDataChanged() {
+  window.dispatchEvent(new CustomEvent('keepinminds:changed'));
+}
 
 export const DEFAULT_CATEGORIES = [
   { id: 'cooking', name: 'Cooking & Food', mode: 'recipe' },
@@ -145,6 +150,7 @@ export function addCustomCategory(name, mode) {
     Math.random().toString(36).slice(2, 5);
   const next = [...categories, { id, name: name.trim(), mode }];
   localStorage.setItem(CATEGORIES_KEY, JSON.stringify(next));
+  notifyDataChanged();
   return next;
 }
 
@@ -173,28 +179,45 @@ export function saveItem(itemData) {
     if (idx !== -1) {
       items[idx] = { ...items[idx], ...itemData, updatedAt: Date.now() };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      notifyDataChanged();
       return items[idx];
     }
   }
   const newItem = {
     ...itemData,
     id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    updatedAt: Date.now()
   };
   items.unshift(newItem);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return newItem;
+}
+
+export function getDeletedIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
 }
 
 export function deleteItem(id) {
   const items = getItems().filter((i) => i.id !== id);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  const deleted = getDeletedIds();
+  deleted[id] = Date.now();
+  localStorage.setItem(DELETED_KEY, JSON.stringify(deleted));
+  notifyDataChanged();
   return items;
 }
 
 export function clearSampleItems() {
   const items = getItems().filter((i) => !i.isSample);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return items;
 }
 
@@ -203,7 +226,9 @@ export function toggleItemCheck(itemId, listField, index) {
   const item = items.find((i) => i.id === itemId);
   if (!item || !Array.isArray(item[listField]) || !item[listField][index]) return;
   item[listField][index].checked = !item[listField][index].checked;
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
 }
 
@@ -223,7 +248,9 @@ export function toggleStepDone(itemId, stepIndex) {
   if (!item) return null;
   const log = ensureStepLog(item, stepIndex);
   log.done = !log.done;
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
 }
 
@@ -235,7 +262,9 @@ export function addStepComment(itemId, stepIndex, text) {
   if (!item) return null;
   const log = ensureStepLog(item, stepIndex);
   log.notes.push({ text: trimmed, timestamp: Date.now() });
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
 }
 
@@ -244,7 +273,9 @@ export function deleteStepComment(itemId, stepIndex, noteIndex) {
   const item = items.find((i) => i.id === itemId);
   if (!item || !item.stepLogs?.[stepIndex]?.notes) return null;
   item.stepLogs[stepIndex].notes.splice(noteIndex, 1);
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
 }
 
@@ -254,7 +285,9 @@ export function addStepPhoto(itemId, stepIndex, dataUrl) {
   if (!item || !dataUrl) return null;
   const log = ensureStepLog(item, stepIndex);
   log.photos.push(dataUrl);
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
 }
 
@@ -263,7 +296,9 @@ export function deleteStepPhoto(itemId, stepIndex, photoIndex) {
   const item = items.find((i) => i.id === itemId);
   if (!item || !item.stepLogs?.[stepIndex]?.photos) return null;
   item.stepLogs[stepIndex].photos.splice(photoIndex, 1);
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
 }
 
@@ -273,7 +308,9 @@ export function addResultPhoto(itemId, dataUrl, caption = '') {
   if (!item || !dataUrl) return null;
   if (!Array.isArray(item.resultPhotos)) item.resultPhotos = [];
   item.resultPhotos.push({ dataUrl, caption: caption.trim(), timestamp: Date.now() });
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
 }
 
@@ -282,8 +319,30 @@ export function deleteResultPhoto(itemId, photoIndex) {
   const item = items.find((i) => i.id === itemId);
   if (!item || !Array.isArray(item.resultPhotos)) return null;
   item.resultPhotos.splice(photoIndex, 1);
+  item.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  notifyDataChanged();
   return item;
+}
+
+export function getSyncSnapshot() {
+  return {
+    categories: getCategories(),
+    items: getItems(),
+    deletedIds: getDeletedIds()
+  };
+}
+
+export function applySyncSnapshot(merged) {
+  if (Array.isArray(merged.categories)) {
+    localStorage.setItem(CATEGORIES_KEY, JSON.stringify(merged.categories));
+  }
+  if (Array.isArray(merged.items)) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged.items));
+  }
+  if (merged.deletedIds && typeof merged.deletedIds === 'object') {
+    localStorage.setItem(DELETED_KEY, JSON.stringify(merged.deletedIds));
+  }
 }
 
 export function exportLibraryJSON() {
